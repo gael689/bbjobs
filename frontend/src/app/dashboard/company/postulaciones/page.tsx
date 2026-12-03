@@ -17,6 +17,8 @@ import {
 } from "@/components/dashboard/postulantes/filtros";
 import { usePostulantes } from "@/components/dashboard/postulantes/usePostulantes";
 import PanelEstadisticas from "@/components/stats/PanelEstadisticas";
+import PanelRecomendadosPostulaciones, { type ResumenIa } from "@/components/recomendados/PanelRecomendadosPostulaciones";
+import { NivelChip } from "@/components/recomendados/Visual";
 import Paginacion from "@/components/ui/Paginacion";
 import WhatsAppButton from "@/components/ui/WhatsAppButton";
 import {
@@ -54,6 +56,9 @@ function Postulaciones() {
   const [loadingCandidate, setLoadingCandidate] = useState(false);
   // Cambio de estado esperando confirmación (con nota opcional). Sólo con los módulos nuevos.
   const [cambioPendiente, setCambioPendiente] = useState<{ app: Application; status: string } | null>(null);
+  // Recomendados con IA de la búsqueda elegida. `null`: no están visibles para la empresa (o
+  // todavía cargan), y entonces no hay chips ni puntajes de IA.
+  const [resumenIa, setResumenIa] = useState<ResumenIa | null>(null);
 
   const isVerified = profile?.verification_status === "verified";
   // La búsqueda elegida se deriva: si la de la lista desapareció (se cerró, se dio de baja),
@@ -90,6 +95,7 @@ function Postulaciones() {
 
   function selectJob(jobId: string) {
     setSeleccionManual(jobId);
+    setResumenIa(null);
     // Al cambiar de búsqueda se va el texto y los chips (son de esa búsqueda); el orden queda.
     const f = { ...FILTROS_VACIOS, orden: filtros.orden };
     setFiltros(f);
@@ -163,18 +169,20 @@ function Postulaciones() {
     if (!(await postulaciones.alternarEstrella(app))) toast("No se pudo guardar la estrella");
   }
 
-  async function openCandidateProfile(app: Application) {
+  async function openCandidateProfile(candidateId: string, appId: string | null) {
     setLoadingCandidate(true);
     setCandidateProfile(null);
-    setAbiertaDesde(app.id);
+    setAbiertaDesde(appId);
     try {
       // `application_id`: abrir la ficha marca esta postulación como vista (sin aviso).
-      const r = await api.get(`/me/company/candidates/${app.candidate_id}`, { params: { application_id: app.id } });
+      const r = await api.get(`/me/company/candidates/${candidateId}`, { params: appId ? { application_id: appId } : {} });
       setCandidateProfile(r.data);
-      postulaciones.marcarVista(app.id);
-      // Con los módulos nuevos, abrir la ficha la pasa sola a "Perfil revisado" la primera vez.
-      if (MODULOS_NUEVOS_VISIBLES) {
-        postulaciones.actualizarItems(prev => prev.map(a => (a.id === app.id && a.status === "new" ? { ...a, status: "seen" } : a)));
+      if (appId) {
+        postulaciones.marcarVista(appId);
+        // Con los módulos nuevos, abrir la ficha la pasa sola a "Perfil revisado" la primera vez.
+        if (MODULOS_NUEVOS_VISIBLES) {
+          postulaciones.actualizarItems(prev => prev.map(a => (a.id === appId && a.status === "new" ? { ...a, status: "seen" } : a)));
+        }
       }
     } catch {
       toast("Error al cargar el perfil del candidato");
@@ -250,8 +258,20 @@ function Postulaciones() {
               zonas={zonas}
               generos={CANDIDATE_GENDER_LABEL}
               disponibilidades={CANDIDATE_AVAILABILITY_LABEL}
+              ia={resumenIa}
             />
           </div>
+
+          {selectedJobId && (
+            <PanelRecomendadosPostulaciones
+              key={selectedJobId}
+              jobId={selectedJobId}
+              filtroActivo={!!filtros.ia_nivel}
+              onFiltrar={activar => cambiarFiltros({ ...filtros, ia_nivel: activar ? "recomendado" : "", orden: activar ? "ia" : filtros.orden })}
+              onVerPerfil={openCandidateProfile}
+              onResumen={setResumenIa}
+            />
+          )}
 
           {showStats && stats[selectedJobId] && (
             <div className="mb-5">
@@ -316,7 +336,15 @@ function Postulaciones() {
                             </span>
                           )}
                         </p>
-                        <p className="text-xs text-[#64748B]">Postuló el {new Date(app.created_at).toLocaleDateString("es-AR")}</p>
+                        <p className="text-xs text-[#64748B] flex flex-wrap items-center gap-1.5">
+                          Postuló el {new Date(app.created_at).toLocaleDateString("es-AR")}
+                          {resumenIa && app.ai_score != null && (
+                            <span className="inline-flex items-center gap-1" title={app.ai_evaluated ? "Puntaje de la IA para esta búsqueda" : "Puntaje con los datos del perfil: la IA todavía no lo evaluó"}>
+                              <span className="text-[11px] font-extrabold text-[#1C2230]">· IA {app.ai_score}</span>
+                              <NivelChip score={app.ai_score} umbrales={resumenIa.umbrales} />
+                            </span>
+                          )}
+                        </p>
                         {app.match && <p className="text-xs text-[#1C2230] mt-0.5 truncate max-w-md">{app.match}</p>}
                         {app.candidate && (
                           <div className="flex flex-wrap gap-1 mt-1">
@@ -351,7 +379,7 @@ function Postulaciones() {
                       )}
                       {app.candidate && (
                         <button
-                          onClick={() => openCandidateProfile(app)}
+                          onClick={() => openCandidateProfile(app.candidate_id, app.id)}
                           className="text-xs font-bold text-[#1E8EA3] hover:text-[#187B8E] flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#E6F4F7] transition-colors"
                         >
                           <UserCircleIcon className="w-3.5 h-3.5" />

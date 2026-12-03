@@ -21,6 +21,11 @@ Electromecánico" porque buscaba la frase entera.
   así que la paginación vuelve a ser `LIMIT/OFFSET` siempre.
 - **Estado, estrella y visto.** La estrella y el visto son de cada lado (`Lado`): la empresa
   filtra por los suyos y el admin por los de Talency. Nunca se cruzan.
+- **Recomendados con IA (03/12/2026, pedido de Eugenia):** `ia_nivel` deja sólo a los que la IA
+  recomienda (`recomendado`, puntaje ≥ 70) o a los que encajan muy bien (`muy_bien`, ≥ 82), y
+  `orden=ia` los ordena como la pestaña Recomendados (nivel, evaluados primero, puntaje). El que
+  llama decide si aplican (`con_ia`): con la IA oculta para la empresa se ignoran, así el filtro
+  no deja ver por la ventana lo que la pestaña todavía no muestra.
 
 Nada de esto toca el acceso: el que llama arma la consulta base (las postulaciones de **una**
 búsqueda, ya validada contra `company_id` del lado de la empresa) y esto sólo le agrega
@@ -34,20 +39,23 @@ from dataclasses import dataclass, field
 from typing import List, Literal, Optional
 
 from fastapi import Query
-from sqlalchemy import Select, case, exists, func, literal, literal_column, or_, select
+from sqlalchemy import Select, and_, case, exists, func, literal, literal_column, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.candidate import (
     Availability, CandidateProfile, CandidateSkill, Education, Experience, Gender,
 )
+from app.models.ai import JobRecommendation
 from app.models.catalogs import Skill
 from app.models.job import Application, ApplicationStatus, JobPosting
+from app.services.ai.scoring import NEW_FIT_THRESHOLD, RECOMMENDED_THRESHOLD
 from app.services.job_search import (
     FUZZY_THRESHOLD, Term, escape_like, normalize_text, norm, parse_query,
 )
 
 Lado = Literal["empresa", "admin"]
-Orden = Literal["recientes", "estrella", "genero"]
+Orden = Literal["recientes", "estrella", "genero", "ia"]
+NivelIa = Literal["recomendado", "muy_bien"]
 
 MAX_Q_CHARS = 200
 
@@ -67,6 +75,7 @@ class FiltrosPostulantes:
     status: list[ApplicationStatus] = field(default_factory=list)
     starred: Optional[bool] = None
     seen: Optional[bool] = None
+    ia_nivel: Optional[NivelIa] = None
     orden: Orden = "recientes"
 
 
@@ -87,7 +96,8 @@ def filtros_postulantes(
     status: Optional[List[ApplicationStatus]] = Query(None, description="Uno o varios estados"),
     starred: Optional[bool] = Query(None, description="Sólo con estrella (true) o sin estrella (false)"),
     seen: Optional[bool] = Query(None, description="Sólo vistos (true) o sin ver (false)"),
-    orden: Orden = Query("recientes", description="recientes | estrella (las marcadas primero) | genero (primero el género preferido de la búsqueda)"),
+    ia_nivel: Optional[NivelIa] = Query(None, description="Sólo los recomendados por la IA (recomendado) o los que encajan muy bien (muy_bien)"),
+    orden: Orden = Query("recientes", description="recientes | estrella (las marcadas primero) | genero (primero el género preferido de la búsqueda) | ia (como la pestaña Recomendados)"),
 ) -> FiltrosPostulantes:
     """Los parámetros del listado, declarados una vez para la empresa y el admin."""
     return FiltrosPostulantes(
@@ -95,7 +105,7 @@ def filtros_postulantes(
         has_own_transport=has_own_transport, availability=availability,
         immediate_availability=immediate_availability, zone_id=zone_id,
         experience_min=experience_min, experience_max=experience_max,
-        status=list(status or []), starred=starred, seen=seen, orden=orden,
+        status=list(status or []), starred=starred, seen=seen, ia_nivel=ia_nivel, orden=orden,
     )
 
 
@@ -194,12 +204,33 @@ async def _aparece_literal(db: AsyncSession, base: Select, term: Term) -> bool:
     return (await db.execute(stmt)).first() is not None
 
 
+def nivel_ia_sql():
+    """2 = encaja muy bien, 1 = recomendado, 0 = encaja poco, -1 = sin puntaje. Los mismos cortes
+    que `recommendations.score_level` y que muestra la pantalla."""
+    s = JobRecommendation.final_score
+    return case((s >= NEW_FIT_THRESHOLD, 2), (s >= RECOMMENDED_THRESHOLD, 1), (s.is_not(None), 0), else_=-1)
+
+
 async def aplicar_filtros(
-    db: AsyncSession, query: Select, filtros: FiltrosPostulantes, *, lado: Lado
+    db: AsyncSession, query: Select, filtros: FiltrosPostulantes, *, lado: Lado, con_ia: bool = False,
 ) -> Select:
     """Le agrega a `query` —un `select(...)` de `Application` unido a `CandidateProfile`, ya
-    acotado a una búsqueda— todos los filtros y el orden."""
+    acotado a una búsqueda— todos los filtros y el orden. `con_ia`: si los recomendados están
+    visibles para quien pide; si no, `ia_nivel` y `orden=ia` no hacen nada."""
     f = filtros
+    usa_ia = con_ia and (f.ia_nivel is not None or f.orden == "ia")
+    if usa_ia:
+        # LEFT JOIN: con `orden=ia` los que no tienen puntaje (se opusieron a la IA o todavía no
+        # se calcularon) siguen en la lista, al final. La fila es única por (búsqueda, persona)
+        # (`uq_job_recommendations_job_candidate`): el JOIN no duplica postulantes.
+        query = query.outerjoin(JobRecommendation, and_(
+            JobRecommendation.job_id == Application.job_posting_id,
+            JobRecommendation.candidate_id == Application.candidate_id,
+            JobRecommendation.source == "applicant",
+        ))
+        if f.ia_nivel is not None:
+            minimo = NEW_FIT_THRESHOLD if f.ia_nivel == "muy_bien" else RECOMMENDED_THRESHOLD
+            query = query.where(JobRecommendation.final_score >= minimo)
     if f.gender is not None:
         query = query.where(CandidateProfile.gender == f.gender)
     if f.has_own_transport is not None:
@@ -248,6 +279,11 @@ async def aplicar_filtros(
         preferido = (select(JobPosting.preferred_gender)
                      .where(JobPosting.id == Application.job_posting_id).scalar_subquery())
         orden = [case((CandidateProfile.gender == preferido, 0), else_=1), *orden]
+    elif f.orden == "ia" and usa_ia:
+        # Igual que `recommendations.evaluated_first`: por nivel; dentro del nivel, primero los
+        # que evaluó la IA; después por puntaje.
+        orden = [nivel_ia_sql().desc(), case((JobRecommendation.rerank_status == "done", 0), else_=1),
+                 JobRecommendation.final_score.desc().nulls_last(), *orden]
     return query.order_by(*orden)
 
 

@@ -105,6 +105,11 @@ export interface Application {
   match?: string | null;
   /** Observaciones privadas de tu empresa sobre esta persona. `null` con la compuerta cerrada. */
   notes_count?: number | null;
+  /** Puntaje de la IA para esta búsqueda (0-100). `null` si los recomendados no están visibles
+   *  o la persona no tiene puntaje (se opuso a la IA o todavía no se calculó). */
+  ai_score?: number | null;
+  /** `false`: el puntaje sale sólo de los datos del perfil; la IA todavía no lo evaluó. */
+  ai_evaluated?: boolean | null;
   cover_letter?: string;
   candidate?: {
     id: string;

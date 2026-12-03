@@ -40,7 +40,8 @@ from app.services.applicant_stats import (
     ApplicantStats, compute_applicant_stats, franja_edad_de, franja_experiencia_de,
     anios_de_experiencia, etiqueta_educacion, educacion_mas_alta,
 )
-from app.services.settings import get_setting
+from app.services.settings import get_setting, recs_visibles_para_empresas
+from app.models.ai import JobRecommendation
 from app.services.applicant_search import (
     FiltrosPostulantes, Lado, aplicar_filtros, coincidencias, columna_estrella, columna_visto,
     conteos, filtros_postulantes,
@@ -91,6 +92,11 @@ class ApplicationWithCandidateResponse(BaseModel):
     # Observaciones privadas de la empresa que pide sobre esta persona (de cualquier búsqueda
     # suya). `None` para el admin y con la compuerta cerrada: nunca las de otra empresa.
     notes_count: Optional[int] = None
+    # Puntaje de la IA para esta búsqueda (0-100) y si la IA ya lo evaluó requisito por requisito.
+    # `None` si los recomendados no están visibles para quien pide, o si la persona no tiene
+    # puntaje (se opuso a la IA o todavía no se calculó).
+    ai_score: Optional[int] = None
+    ai_evaluated: Optional[bool] = None
     candidate: Optional[CandidateSummary] = None
 
     class Config:
@@ -246,6 +252,17 @@ class ApplicantCounts(BaseModel):
     unseen: int
 
 
+async def ia_visible(db: AsyncSession, lado: Lado) -> bool:
+    """¿Quien pide puede ver los puntajes de la IA en el listado? Lo mismo que la pestaña
+    Recomendados: la empresa, si están visibles para empresas (fin del modo sombra); Talency,
+    siempre que la IA esté activa. Con la compuerta de módulos nuevos cerrada, nadie."""
+    if not new_modules_enabled():
+        return False
+    if lado == "empresa":
+        return await recs_visibles_para_empresas(db)
+    return await get_setting(db, SettingKey.ia_recomendaciones_activas)
+
+
 async def listar_postulantes(
     db: AsyncSession,
     job_id: uuid.UUID,
@@ -272,7 +289,8 @@ async def listar_postulantes(
         .join(CandidateProfile, Application.candidate_id == CandidateProfile.id)
         .where(Application.job_posting_id == job_id)
     )
-    query = await aplicar_filtros(db, query, filtros, lado=lado)
+    con_ia = await ia_visible(db, lado)
+    query = await aplicar_filtros(db, query, filtros, lado=lado, con_ia=con_ia)
 
     total = await contar(db, query)
     rows = (await db.execute(query.offset((page - 1) * page_size).limit(page_size))).all()
@@ -284,6 +302,17 @@ async def listar_postulantes(
         notas = await application_events.count_notes_by_candidate(
             db, company_id=company_id, candidate_ids=[c.id for c in candidatos],
         )
+
+    puntajes: dict[uuid.UUID, tuple[int, bool]] = {}
+    if con_ia and candidatos:
+        puntajes = {
+            cid: (score, estado == "done")
+            for cid, score, estado in (await db.execute(
+                select(JobRecommendation.candidate_id, JobRecommendation.final_score, JobRecommendation.rerank_status)
+                .where(JobRecommendation.job_id == job_id, JobRecommendation.source == "applicant",
+                       JobRecommendation.candidate_id.in_([c.id for c in candidatos]))
+            )).all()
+        }
 
     estrella, visto = columna_estrella(lado), columna_visto(lado)
     items = [
@@ -300,6 +329,8 @@ async def listar_postulantes(
             updated_at=app.updated_at,
             match=por_que.get(candidate.id),
             notes_count=None if notas is None else notas.get(candidate.id, 0),
+            ai_score=puntajes[candidate.id][0] if candidate.id in puntajes else None,
+            ai_evaluated=puntajes[candidate.id][1] if candidate.id in puntajes else None,
             candidate=CandidateSummary(
                 id=candidate.id,
                 first_name=candidate.first_name,

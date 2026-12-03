@@ -366,3 +366,94 @@ async def test_admin_tiene_los_mismos_filtros(maker, client):
     _como(client, w["ua"])
     assert (await client.get(f"/api/v1/admin/jobs/{w['ja'].id}/applications")).status_code == 403
     assert (await client.put(f"/api/v1/admin/applications/{w['apps']['juan'].id}/star")).status_code == 403
+
+
+# ── Recomendados con IA en el listado (03/12/2026) ────────────────────────────────────
+
+async def _con_puntajes(maker, w):
+    """Juan 90 evaluado, María 75 sin evaluar, Ana 50 evaluada; Luis y Sofía sin puntaje. Juan
+    además tiene puntaje en la búsqueda de B (que A nunca tiene que ver)."""
+    from app.models.ai import JobRecommendation
+
+    def rec(job, key, score, estado, source="applicant"):
+        return JobRecommendation(id=uuid.uuid4(), job_id=job.id, candidate_id=w["cands"][key].id, source=source,
+                                 hybrid_fit=score / 100, coverage=1.0, final_score=score,
+                                 rerank_status=estado, weights_version="test")
+    async with maker() as db:
+        db.add_all([rec(w["ja"], "juan", 90, "done"), rec(w["ja"], "maria", 75, "none"),
+                    rec(w["ja"], "ana", 50, "done"), rec(w["jb"], "juan", 10, "done")])
+        await db.commit()
+
+
+async def _ia(maker, monkeypatch, *, activas=True, visibles=True, compuerta=True):
+    from app.core.config import settings
+    from app.models.settings import SettingKey
+    from app.services.settings import set_setting
+    monkeypatch.setattr(settings, "MODULOS_NUEVOS_ACTIVOS", compuerta)
+    async with maker() as db:
+        await set_setting(db, SettingKey.ia_recomendaciones_activas, activas)
+        await set_setting(db, SettingKey.ia_recomendaciones_visibles, visibles)
+        await db.commit()
+
+
+async def test_filtro_y_orden_por_ia(maker, client, monkeypatch):
+    w = await _world(maker)
+    await _con_puntajes(maker, w)
+    await _ia(maker, monkeypatch)
+    _como(client, w["ua"])
+
+    data = await _lista(client, w)
+    puntaje = {i["candidate_id"]: (i["ai_score"], i["ai_evaluated"]) for i in data["items"]}
+    assert puntaje[str(w["cands"]["juan"].id)] == (90, True)      # el de su búsqueda, no el de B
+    assert puntaje[str(w["cands"]["maria"].id)] == (75, False)
+    assert puntaje[str(w["cands"]["luis"].id)] == (None, None)
+
+    assert _quienes(w, await _lista(client, w, ia_nivel="recomendado")) == {"juan", "maria"}
+    assert _quienes(w, await _lista(client, w, ia_nivel="muy_bien")) == {"juan"}
+    # Se combina con los demás filtros.
+    assert _quienes(w, await _lista(client, w, ia_nivel="recomendado", q="soldador")) == {"maria"}
+
+    orden = [i["candidate_id"] for i in (await _lista(client, w, orden="ia"))["items"]]
+    ids = {k: str(c.id) for k, c in w["cands"].items()}
+    assert orden[:3] == [ids["juan"], ids["maria"], ids["ana"]]
+    assert set(orden[3:]) == {ids["luis"], ids["sofia"]}           # sin puntaje: al final, no afuera
+    # Con el orden por IA la paginación no repite ni saltea a nadie.
+    paginas = []
+    for page in (1, 2, 3):
+        r = await client.get(f"/api/v1/me/company/jobs/{w['ja'].id}/applications",
+                             params={"orden": "ia", "page_size": 2, "page": page})
+        paginas += [i["candidate_id"] for i in r.json()["items"]]
+    assert paginas == orden
+
+
+async def test_ia_oculta_para_la_empresa_no_filtra_ni_muestra(maker, client, monkeypatch):
+    w = await _world(maker)
+    await _con_puntajes(maker, w)
+    try:
+        for kwargs in ({"visibles": False}, {"activas": False}, {"compuerta": False}):
+            await _ia(maker, monkeypatch, **kwargs)
+            _como(client, w["ua"])
+            data = await _lista(client, w, ia_nivel="muy_bien", orden="ia")
+            assert _quienes(w, data) == {"juan", "maria", "ana", "luis", "sofia"}, kwargs
+            assert all(i["ai_score"] is None for i in data["items"]), kwargs
+        # Modo sombra (activas, no visibles): Talency sí los ve.
+        await _ia(maker, monkeypatch, visibles=False)
+        _como(client, w["admin"])
+        r = await client.get(f"/api/v1/admin/jobs/{w['ja'].id}/applications",
+                             params={"ia_nivel": "muy_bien", "page_size": 100})
+        assert r.status_code == 200, r.text
+        assert _quienes(w, r.json()) == {"juan"}
+    finally:
+        await _ia(maker, monkeypatch)
+
+
+async def test_cruce_entre_empresas_con_ia(maker, client, monkeypatch):
+    w = await _world(maker)
+    await _con_puntajes(maker, w)
+    await _ia(maker, monkeypatch)
+    _como(client, w["ub"])
+    r = await client.get(f"/api/v1/me/company/jobs/{w['ja'].id}/applications", params={"ia_nivel": "recomendado"})
+    assert r.status_code == 404
+    # En su propia búsqueda, B ve el puntaje de Juan para B (10), nunca el de A.
+    r = await client.get(f"/api/v1/me/company/jobs/{w['jb'].id}/applications", params={"page_size": 100})
+    assert [i["ai_score"] for i in r.json()["items"]] == [10]

@@ -13,7 +13,9 @@ export interface FiltrosPostulantes {
   status: string;
   starred: "" | "true";
   seen: "" | "false";
-  orden: "" | "estrella" | "genero";
+  /** Recomendados con IA: `recomendado` (≥ 70) o `muy_bien` (≥ 82). Sólo si la empresa los ve. */
+  ia_nivel: "" | "recomendado" | "muy_bien";
+  orden: "" | "estrella" | "genero" | "ia";
   age_min: string;
   age_max: string;
   experience_min: string;
@@ -26,7 +28,7 @@ export interface FiltrosPostulantes {
 }
 
 export const FILTROS_VACIOS: FiltrosPostulantes = {
-  q: "", status: "", starred: "", seen: "", orden: "",
+  q: "", status: "", starred: "", seen: "", ia_nivel: "", orden: "",
   age_min: "", age_max: "", experience_min: "", experience_max: "",
   zone_id: "", gender: "", has_own_transport: "", availability: "", immediate_availability: "",
 };

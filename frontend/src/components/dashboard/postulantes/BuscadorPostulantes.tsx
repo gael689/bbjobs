@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon, SparklesIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { StarIcon } from "@heroicons/react/24/solid";
 import {
   CLAVES_AVANZADAS, FILTROS_VACIOS, hayFiltros,
@@ -19,6 +19,9 @@ interface Props {
   zonas: { id: string; name: string }[];
   generos: Record<string, string>;
   disponibilidades: Record<string, string>;
+  /** Cuántos recomienda la IA en esta búsqueda. Sin esto (IA oculta para la empresa, o el panel
+   *  de Talency) no aparecen ni los chips de IA ni el orden por IA. */
+  ia?: { recomendados: number; muyBien: number } | null;
 }
 
 const INPUT = "border border-[#DDE3EC] rounded-lg px-2.5 py-1.5 text-xs text-[#1C2230] bg-white focus:outline-none focus:border-[#1E8EA3]";
@@ -47,7 +50,7 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
  * ver el resultado era el paso que se olvidaba.
  */
 export default function BuscadorPostulantes({
-  filtros, onCambiar, conteos, resultado, estados, zonas, generos, disponibilidades,
+  filtros, onCambiar, conteos, resultado, estados, zonas, generos, disponibilidades, ia,
 }: Props) {
   const [masFiltros, setMasFiltros] = useState(() => CLAVES_AVANZADAS.some(c => !!filtros[c]));
   const set = (cambio: Partial<FiltrosPostulantes>) => onCambiar({ ...filtros, ...cambio });
@@ -74,7 +77,8 @@ export default function BuscadorPostulantes({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mt-3">
-        <Chip activo={!filtros.status && !filtros.starred && !filtros.seen} onClick={() => set({ status: "", starred: "", seen: "" })}>
+        <Chip activo={!filtros.status && !filtros.starred && !filtros.seen && !filtros.ia_nivel}
+              onClick={() => set({ status: "", starred: "", seen: "", ia_nivel: "" })}>
           Todos{n(conteos?.total)}
         </Chip>
         <Chip activo={filtros.starred === "true"} onClick={() => set({ starred: filtros.starred ? "" : "true" })}>
@@ -84,6 +88,20 @@ export default function BuscadorPostulantes({
         <Chip activo={filtros.seen === "false"} onClick={() => set({ seen: filtros.seen ? "" : "false" })}>
           Sin ver{n(conteos?.unseen)}
         </Chip>
+        {ia && (
+          <>
+            <span className="w-px h-5 bg-[#DDE3EC] mx-1" aria-hidden />
+            <Chip activo={filtros.ia_nivel === "recomendado"}
+                  onClick={() => set({ ia_nivel: filtros.ia_nivel === "recomendado" ? "" : "recomendado" })}>
+              <SparklesIcon className="w-3.5 h-3.5" />
+              Recomendados por IA ({ia.recomendados})
+            </Chip>
+            <Chip activo={filtros.ia_nivel === "muy_bien"}
+                  onClick={() => set({ ia_nivel: filtros.ia_nivel === "muy_bien" ? "" : "muy_bien" })}>
+              Encajan muy bien ({ia.muyBien})
+            </Chip>
+          </>
+        )}
         {estadosConPostulantes.length > 0 && <span className="w-px h-5 bg-[#DDE3EC] mx-1" aria-hidden />}
         {estadosConPostulantes.map(([valor, { label }]) => (
           <Chip key={valor} activo={filtros.status === valor} onClick={() => set({ status: filtros.status === valor ? "" : valor })}>
@@ -113,6 +131,7 @@ export default function BuscadorPostulantes({
           <option value="estrella">Con estrella primero</option>
           {/* Primero el género preferido de la búsqueda (dato interno); sin preferencia, no cambia nada. */}
           <option value="genero">Género preferido primero</option>
+          {(ia || filtros.orden === "ia") && <option value="ia">Mejor encaje (IA) primero</option>}
         </select>
         {hayFiltros(filtros) && (
           <button
