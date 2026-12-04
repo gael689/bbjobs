@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { metaPagina } from "@/lib/seo/meta";
-import { CheckIcon, StarIcon, UserGroupIcon, BriefcaseIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, StarIcon, UserGroupIcon, BriefcaseIcon, DocumentCheckIcon } from "@heroicons/react/24/outline";
 import CtaPlan from "@/components/planes/CtaPlan";
+import { CV_REVIEW_PRICE, pesos } from "@/lib/precios";
 
 export const metadata: Metadata = metaPagina({
   title: "Planes y precios para empresas | BBJobs",
   description:
-    "Publicar búsquedas en BBJobs es gratis para toda empresa verificada. Destacá un aviso o accedé a la Base de Talento de Bahía Blanca.",
+    "Publicar búsquedas en BBJobs es gratis para toda empresa verificada. Destacá un aviso o accedé a la Base de Talento de Bahía Blanca. Para postulantes: Revisión de CV por Talency.",
   path: "/planes",
 });
 
@@ -17,7 +18,14 @@ const FEATURED_JOB_PRICE = 5000;
 const TALENT_PACK_PRICE = 49900;
 const TALENT_PACK_CREDITS = 15;
 
-const pesos = (n: number) => n.toLocaleString("es-AR");
+// Revisión de CV (para postulantes). Qué incluye: lo mismo que dice su pantalla de compra
+// (dashboard/candidate/revision-cv), que es la información previa a la compra.
+const REVISION_CV_INCLUYE = [
+  "Una persona de Talency revisa tu CV (no interviene ninguna IA)",
+  "Pensada para el puesto o rubro que nos indiques",
+  "Devolución con sugerencias para mejorarlo, por WhatsApp o mail",
+  "10 días corridos para arrepentirte, con devolución total",
+];
 
 type Plan = {
   nombre: string;
@@ -196,6 +204,62 @@ export default function PlanesPage() {
           Todos los planes requieren una empresa verificada por Talency. La verificación es gratis
           y la hacemos a mano, una por una.
         </p>
+
+        {/* Para postulantes: va aparte y después de la nota de empresas, para que no se lea como
+            un plan más de empresa. */}
+        <section aria-labelledby="planes-postulantes" className="mb-12">
+          <div className="text-center mb-6">
+            <span className="inline-block text-xs font-bold text-[#8A6A54] uppercase tracking-[0.18em] mb-3">
+              Para quienes buscan trabajo
+            </span>
+            <h2 id="planes-postulantes" className="font-display font-extrabold text-2xl md:text-3xl text-[#1C2230] tracking-tight">
+              Postularte es gratis. Tu CV, mejor.
+            </h2>
+          </div>
+          <div className="bg-white rounded-3xl border border-[#D4B7A2] shadow-[0_12px_40px_-16px_rgba(122,90,68,0.35)] grid md:grid-cols-[1fr_1.2fr] overflow-hidden">
+            <div className="p-7 md:p-8 bg-gradient-to-br from-[#F7EFE9] to-white flex flex-col">
+              <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-5 bg-[#B98F72]">
+                <DocumentCheckIcon className="w-6 h-6 text-white" />
+              </div>
+              <h3 className="font-display font-extrabold text-lg text-[#1C2230] mb-3">Revisión de CV</h3>
+              <div className="flex items-baseline gap-1 mb-1">
+                <span className="font-display font-bold text-xl text-[#64748B]">$</span>
+                <span className="font-display font-extrabold text-[34px] leading-none text-[#1C2230] tracking-tight">
+                  {pesos(CV_REVIEW_PRICE)}
+                </span>
+              </div>
+              <p className="text-[13px] font-medium text-[#64748B] mb-4">Pago único · precio final</p>
+              <p className="text-sm text-[#64748B] leading-relaxed mb-6">
+                Una persona del equipo de Talency revisa tu CV pensando en el puesto que buscás y te
+                da su devolución para mejorarlo.
+              </p>
+              <CtaPlan
+                href="/register?type=candidate"
+                hrefLogueado="/dashboard/candidate/revision-cv"
+                className="mt-auto block text-center text-sm font-bold px-5 py-3.5 rounded-xl transition-colors text-white bg-[#8A6A54] hover:bg-[#7A5A44]"
+              >
+                Pedir mi revisión
+              </CtaPlan>
+            </div>
+            <div className="p-7 md:p-8 flex flex-col justify-center">
+              <ul className="space-y-3 mb-5">
+                {REVISION_CV_INCLUYE.map(item => (
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-[#1C2230] leading-snug">
+                    <span className="w-[18px] h-[18px] rounded-full bg-[#F7EFE9] flex items-center justify-center shrink-0 mt-px">
+                      <CheckIcon className="w-3 h-3 text-[#8A6A54] stroke-[3]" />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-[#64748B] leading-relaxed">
+                Te ayuda a presentar mejor tu experiencia, pero no garantiza entrevistas ni empleo. Se
+                pide desde tu panel de postulante y se paga con Mercado Pago. Más detalles en los{" "}
+                <Link href="/terminos" className="font-bold text-[#8A6A54] underline underline-offset-2">términos</Link>.
+              </p>
+            </div>
+          </div>
+        </section>
 
         <div className="text-center border-t border-[#DDE3EC] pt-10">
           <p className="text-sm text-[#64748B] mb-2">

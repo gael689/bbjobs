@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CV_REVIEW_PRICE, pesos } from "@/lib/precios";
 import {
   SparklesIcon, EnvelopeIcon, DocumentCheckIcon, ShareIcon, BanknotesIcon, CheckBadgeIcon, ArrowRightIcon,
 } from "@heroicons/react/24/outline";
@@ -13,7 +14,7 @@ import {
 const CINTA = [
   { icono: SparklesIcon, texto: "Candidatos recomendados con IA para cada búsqueda" },
   { icono: EnvelopeIcon, texto: "Avisos por mail de cada postulación" },
-  { icono: DocumentCheckIcon, texto: "Revisión de CV hecha por Talency" },
+  { icono: DocumentCheckIcon, texto: `Revisión de CV hecha por Talency · $${pesos(CV_REVIEW_PRICE)}` },
   { icono: ShareIcon, texto: "Compartí avisos por WhatsApp" },
   { icono: BanknotesIcon, texto: "Filtrá sólo avisos con sueldo" },
   { icono: CheckBadgeIcon, texto: "Empresas verificadas · postularte es gratis" },
@@ -51,7 +52,10 @@ export function CintaNovedades() {
   );
 }
 
-const TARJETAS = [
+const TARJETAS: {
+  icono: typeof SparklesIcon; etiqueta: string; titulo: string; texto: string;
+  precio?: string; cta: string; href: string; fondo: string;
+}[] = [
   {
     icono: SparklesIcon,
     etiqueta: "Para empresas",
@@ -66,6 +70,7 @@ const TARJETAS = [
     etiqueta: "Para postulantes",
     titulo: "Revisión de CV por Talency",
     texto: "Una persona del equipo de Talency revisa tu CV pensando en el puesto que buscás y te da su devolución para mejorarlo.",
+    precio: `$${pesos(CV_REVIEW_PRICE)} · pago único`,
     cta: "Pedir mi revisión",
     href: "/dashboard/candidate/revision-cv",
     fondo: "from-[#7A5A44] to-[#B98F72]",
@@ -94,7 +99,7 @@ export default function LoNuevo() {
           </h2>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
-          {TARJETAS.map(({ icono: Icono, etiqueta, titulo, texto, cta, href, fondo }) => (
+          {TARJETAS.map(({ icono: Icono, etiqueta, titulo, texto, precio, cta, href, fondo }) => (
             <Link
               key={titulo}
               href={href}
@@ -108,6 +113,11 @@ export default function LoNuevo() {
               <p className="relative mt-5 text-xs font-extrabold uppercase tracking-wider text-white/70">{etiqueta}</p>
               <h3 className="relative mt-1 font-display text-xl font-extrabold leading-snug">{titulo}</h3>
               <p className="relative mt-2 text-sm leading-relaxed text-white/85">{texto}</p>
+              {precio && (
+                <p className="relative mt-4">
+                  <span className="inline-flex rounded-full bg-white/15 px-3 py-1 font-display text-sm font-extrabold">{precio}</span>
+                </p>
+              )}
               <span className="relative mt-5 inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#1C2230]">
                 {cta} <ArrowRightIcon className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
               </span>
