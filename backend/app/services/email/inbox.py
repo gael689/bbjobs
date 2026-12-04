@@ -4,6 +4,10 @@ El webhook trae sólo metadatos; el cuerpo se pide aparte (`get_received_email`)
 - **Una vez por mail** (`provider_email_id` único): Resend reintenta.
 - **Nada de adjuntos**: los postulantes contestan con su CV; ese PDF no se guarda acá.
 - **Las respuestas automáticas no entran** (fuera de oficina, rebotes que llegan como mail).
+- **Los informes DMARC / TLS-RPT no entran** (04/12/2026): el registro DMARC del dominio manda
+  los informes de Google, Microsoft, Yahoo, etc. a `dmarc@r.bbjobs.com.ar`, que es la casilla de
+  entrada de Resend, y llenaban la bandeja de Respuestas (45 de 46). No son de una persona: se
+  descartan sin pedir el cuerpo.
 - Se asocia al mail nuestro por el token del Reply-To (`hola+<id>@…`) o, si no hay, por la
   dirección de quien contesta. Si es un prospecto, pasa a "respondió" (los seguimientos
   automáticos se cancelan solos) y un "no me escriban más" lo da de baja.
@@ -45,6 +49,11 @@ _UNSUB = re.compile(
     r"no\s+me\s+(escriban|env[ií]en|manden|contacten)|no\s+nos\s+(escriban|env[ií]en|manden|contacten)|"
     r"no\s+(quiero|queremos|deseo|deseamos)\s+recibir|desuscrib\w+|unsubscribe|remove\s+me)\b", re.IGNORECASE)
 _TAGS = re.compile(r"<[^>]+>")
+# Informes automáticos de los proveedores de correo sobre nuestro dominio. El asunto estándar es
+# "Report Domain: <dominio> Submitter: <quien> Report-ID: <id>" (RFC 7489 §7.2.1.1; Microsoft le
+# antepone "[Preview]"); los de TLS-RPT (RFC 8460) usan el mismo formato.
+_REPORT_SUBJECT = re.compile(r"^\s*(\[preview\]\s*)?report[ -]?domain\s*:.*\bsubmitter\s*:", re.IGNORECASE)
+_REPORT_MAILBOXES = {"dmarc", "dmarc-reports", "tls-rpt", "tlsrpt"}
 
 Fetch = Callable[[str], Awaitable[dict]]
 
@@ -61,6 +70,14 @@ def is_auto_reply(subject: str, headers: dict) -> bool:
     if h.get("precedence") in {"bulk", "junk", "list", "auto_reply"}:
         return True
     return bool(_AUTO_SUBJECT.search(subject or ""))
+
+
+def is_report(sender: str, recipients: list[str], subject: str) -> bool:
+    """¿Es un informe DMARC / TLS-RPT y no una respuesta de una persona? Por el asunto estándar o
+    porque llegó a la casilla de informes del registro DMARC."""
+    if _REPORT_SUBJECT.search(subject or ""):
+        return True
+    return any(r.split("@", 1)[0] in _REPORT_MAILBOXES for r in recipients if r)
 
 
 def wants_unsubscribe(body: str) -> bool:
@@ -80,8 +97,8 @@ async def _default_fetch(email_id: str) -> dict:
 
 
 async def handle_received(db: AsyncSession, data: dict, *, fetch: Fetch | None = None) -> str:
-    """Procesa un `email.received`. Devuelve qué pasó: `stored`, `duplicate`, `auto`, `propio` o
-    `sin_id`. No commitea."""
+    """Procesa un `email.received`. Devuelve qué pasó: `stored`, `duplicate`, `auto`, `informe`,
+    `propio` o `sin_id`. No commitea."""
     email_id = str(data.get("email_id") or "")
     if not email_id:
         return "sin_id"
@@ -93,6 +110,8 @@ async def handle_received(db: AsyncSession, data: dict, *, fetch: Fetch | None =
     subject = str(data.get("subject") or "")[:500]
     if not sender or any(sender.endswith("@" + d) for d in _own_domains()):
         return "propio"       # un mail nuestro que vuelve a entrar: nunca se contesta ni se guarda
+    if is_report(sender, recipients, subject):
+        return "informe"
 
     try:
         content = await (fetch or _default_fetch)(email_id)

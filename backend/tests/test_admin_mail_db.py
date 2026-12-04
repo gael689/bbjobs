@@ -100,6 +100,29 @@ async def test_automatic_replies_and_our_own_mail_are_not_stored(client, maker, 
     assert await _replies(maker) == []
 
 
+async def test_dmarc_reports_are_not_stored_nor_fetched(client, maker, cuerpo):
+    casos = [
+        ("re_d1", "dmarcreport@microsoft.com", "dmarc@r.bbjobs.com.ar",
+         "[Preview] Report Domain: bbjobs.com.ar Submitter: enterprise.protection.outlook.com Report-ID: 097d"),
+        ("re_d2", "noreply@dmarc.yahoo.com", "dmarc@r.bbjobs.com.ar",
+         "Report Domain: bbjobs.com.ar Submitter: yahoo.com.ar Report-ID: <1796169600.27>"),
+        ("re_d3", "noreply-dmarc-support@google.com", "dmarc@r.bbjobs.com.ar",
+         "Report domain: bbjobs.com.ar Submitter: google.com Report-ID: 3260933719201009056"),
+        # Asunto estándar aunque llegue a otra casilla.
+        ("re_d4", "noreply-dmarc@zoho.com", "hola@r.bbjobs.com.ar",
+         "Report domain: contacto.bbjobs.com.ar Submitter: zohomail.com Report-ID: 1"),
+        # A la casilla de informes, con cualquier asunto.
+        ("re_d5", "dmarcreports@secureserver.net", "dmarc@r.bbjobs.com.ar", "DMARC aggregate report"),
+    ]
+    for email_id, sender, to, subject in casos:
+        assert (await _post(client, _received(email_id, sender=sender, to=to, subject=subject)))["inbox"] == "informe"
+    assert await _replies(maker) == [] and cuerpo["calls"] == 0
+    # Una persona que habla de un "informe" o de un dominio sigue entrando.
+    assert (await _post(client, _received("re_d6", sender="susana@gmail.com", subject="Busco trabajo")))["inbox"] == "stored"
+    assert (await _post(client, _received("re_d7", sender="ana@mail.com", subject="Re: el informe del dominio")))["inbox"] == "stored"
+    assert len(await _replies(maker)) == 2
+
+
 async def test_attachments_are_never_requested_or_stored(client, maker, cuerpo):
     cuerpo["content"] = {"text": "Mi CV va adjunto", "attachments": [{"filename": "cv.pdf", "content": "JVBERi0x"}],
                          "headers": {}}
