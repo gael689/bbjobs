@@ -93,6 +93,7 @@ async def seed():
                 currency="ARS",
                 max_active_job_postings=3,
                 included_featured_per_month=0,
+                free_recommendation_unlocks_per_month=1,
                 includes_observatory_full=False,
             ))
             await db.flush()

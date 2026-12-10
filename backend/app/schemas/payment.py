@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, Any
 from datetime import datetime
 import uuid
@@ -59,6 +59,7 @@ class PlanCreate(BaseModel):
     max_visible_applications_per_posting: Optional[int] = None
     includes_observatory_full: bool = False
     included_featured_per_month: int = 0
+    free_recommendation_unlocks_per_month: int = 0
     features_json: Optional[dict[str, Any]] = None
     is_active: bool = True
 
@@ -67,6 +68,7 @@ class PlanUpdate(BaseModel):
     description: Optional[str] = None
     monthly_price: Optional[float] = None
     is_active: Optional[bool] = None
+    free_recommendation_unlocks_per_month: Optional[int] = Field(default=None, ge=0, le=50)
     features_json: Optional[dict[str, Any]] = None
 
 class PlanResponse(PlanCreate):

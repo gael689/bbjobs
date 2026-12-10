@@ -48,6 +48,8 @@ interface Respuesta {
   unscored_applicants?: { candidate_id: string; application_id: string; name: string }[];
   talent: Recomendado[];
   talent_limit: number;
+  // Desbloqueos gratis que le quedan este mes (según el plan) para perfiles de la Base.
+  free_unlocks_left?: number;
   computed_at?: string | null;
   // Umbrales del puntaje (salen de scoring.py en el backend). Faltan sólo en la respuesta vacía.
   thresholds?: Umbrales;
@@ -200,9 +202,9 @@ function Destacado({ r, puesto, requisitos, umbrales, onFeedback, onAbrir }: {
   );
 }
 
-function Fila({ r, requisitos, umbrales, onFeedback, jobId, abierto, onToggle }: {
+function Fila({ r, requisitos, umbrales, onFeedback, jobId, abierto, onToggle, onDesbloquear }: {
   r: Recomendado; requisitos: Requisito[]; umbrales: Umbrales; onFeedback: (r: Recomendado, v: -1 | 0 | 1) => void; jobId: string;
-  abierto: boolean; onToggle: () => void;
+  abierto: boolean; onToggle: () => void; onDesbloquear?: (r: Recomendado) => void;
 }) {
   const texto = (id: string) => requisitos.find(q => q.id === id)?.texto ?? id;
   return (
@@ -222,6 +224,12 @@ function Fila({ r, requisitos, umbrales, onFeedback, jobId, abierto, onToggle }:
           <RequisitosBarra evaluaciones={r.evaluations} texto={texto} />
         </div>
         <div className="flex items-center gap-2 ml-auto">
+          {r.locked && onDesbloquear && (
+            <button onClick={() => onDesbloquear(r)}
+                    className="inline-flex items-center gap-1 text-sm font-bold text-white bg-[#1E8EA3] hover:bg-[#187B8E] px-3 py-2 rounded-lg">
+              <LockClosedIcon className="w-4 h-4" /> Desbloquear gratis
+            </button>
+          )}
           <Pulgares r={r} onFeedback={onFeedback} />
           <button onClick={onToggle} aria-expanded={abierto}
                   className="inline-flex items-center gap-1 text-sm font-bold text-[#187B8E] px-3 py-2 rounded-lg hover:bg-[#E6F4F7]">
@@ -350,6 +358,16 @@ export default function RecomendadosPage() {
       });
     } catch (e) {
       setAviso(detalleError(e));
+    }
+  }
+
+  async function desbloquearGratis(r: Recomendado) {
+    if (!window.confirm("¿Usás tu desbloqueo gratis de este mes en este perfil? Vas a ver su nombre y sus datos de contacto.")) return;
+    try {
+      await api.post(`/me/company/jobs/${jobId}/recommendations/${encodeURIComponent(r.candidate_ref)}/unlock`);
+      cargar(jobId);
+    } catch (e) {
+      setAviso(detalleError(e, "No se pudo desbloquear."));
     }
   }
 
@@ -496,12 +514,21 @@ export default function RecomendadosPage() {
                 No se postularon pero encajan. Desbloquealos en la{" "}
                 <Link href="/dashboard/company/talento" className="font-bold text-[#187B8E] underline">Base de Talento</Link>.
               </p>
+              {d.talent.some(t => t.locked) && (
+                <p className="text-sm mb-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F4F7] text-[#187B8E] font-bold">
+                  <SparklesIcon className="w-4 h-4" />
+                  {(d.free_unlocks_left ?? 0) > 0
+                    ? `Te ${d.free_unlocks_left === 1 ? "queda 1 desbloqueo gratis" : `quedan ${d.free_unlocks_left} desbloqueos gratis`} este mes`
+                    : "Ya usaste el desbloqueo gratis de este mes: se renueva el 1.º"}
+                </p>
+              )}
               <div className="bg-white border border-[#DDE3EC] rounded-2xl divide-y divide-[#DDE3EC]/60 overflow-hidden shadow-sm">
                 {d.talent.length === 0 ? (
                   <p className="p-8 text-center text-[#1C2230]">Por ahora no hay perfiles para esta búsqueda.</p>
                 ) : d.talent.map(r => (
                   <Fila key={r.candidate_ref} r={r} requisitos={d.requirements} umbrales={umbrales} onFeedback={feedback} jobId={jobId}
-                        abierto={abierto === r.candidate_ref} onToggle={() => setAbierto(a => a === r.candidate_ref ? null : r.candidate_ref)} />
+                        abierto={abierto === r.candidate_ref} onToggle={() => setAbierto(a => a === r.candidate_ref ? null : r.candidate_ref)}
+                        onDesbloquear={(d.free_unlocks_left ?? 0) > 0 ? desbloquearGratis : undefined} />
                 ))}
               </div>
             </section>

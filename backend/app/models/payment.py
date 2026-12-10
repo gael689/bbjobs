@@ -1,6 +1,6 @@
 import enum
-from datetime import datetime
-from sqlalchemy import String, Boolean, CheckConstraint, DateTime, ForeignKey, Text, Numeric, UniqueConstraint
+from datetime import date, datetime
+from sqlalchemy import String, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Text, Numeric, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import JSONB
@@ -22,6 +22,9 @@ class Plan(UUIDMixin, Base):
     
     includes_observatory_full: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     included_featured_per_month: Mapped[int] = mapped_column(default=0, nullable=False)
+    # Perfiles recomendados por la IA (de la Base, que no se postularon) que la empresa puede
+    # desbloquear gratis por mes calendario (hora argentina). No se acumulan. Plan gratis: 1.
+    free_recommendation_unlocks_per_month: Mapped[int] = mapped_column(default=0, server_default="0", nullable=False)
     
     features_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -129,6 +132,8 @@ class TalentUnlock(UUIDMixin, Base):
     __tablename__ = "talent_unlocks"
     __table_args__ = (
         UniqueConstraint("company_id", "candidate_id", name="uq_talent_unlocks_company_candidate"),
+        # O salió de un pack, o es el desbloqueo gratis del mes (free_month).
+        CheckConstraint("pack_id IS NOT NULL OR free_month IS NOT NULL", name="ck_talent_unlocks_pack_or_free"),
     )
 
     company_id: Mapped[uuid.UUID] = mapped_column(
@@ -139,8 +144,14 @@ class TalentUnlock(UUIDMixin, Base):
     candidate_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("candidate_profiles.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    pack_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("talent_credit_packs.id", ondelete="RESTRICT"), nullable=False, index=True
+    pack_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("talent_credit_packs.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    # Desbloqueo gratis del mes (services/free_unlocks.py): el primer día del mes, en hora
+    # argentina, y la búsqueda en la que la IA lo recomendó.
+    free_month: Mapped[date | None] = mapped_column(Date, nullable=True)
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("job_postings.id", ondelete="SET NULL"), nullable=True
     )
 
     unlocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
