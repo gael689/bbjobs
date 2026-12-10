@@ -153,6 +153,7 @@ async def test_ordena_la_base_y_solo_evalua_al_apretar(maker, client):
     assert "x@y.com" not in d["phrase"] and all("x@y.com" not in p for _, p in client.fake.calls)
     mios = [x for x in d["results"] if x["name"].endswith(tag)]
     assert [x["candidate_id"] for x in mios][0] == str(gente["tecnico"].id)
+    assert mios[0]["email"] == f"tecnico-{tag}@mail.com" and mios[0]["phone"] == "2915550000"
     assert str(gente["sin_aceptar"].id) not in {x["candidate_id"] for x in d["results"]}
     assert d["outside_ai"] >= 1
     assert all(x["evaluation"] is None for x in mios)

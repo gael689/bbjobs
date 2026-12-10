@@ -51,6 +51,8 @@ class EvalOut(BaseModel):
 class ResultOut(BaseModel):
     candidate_id: uuid.UUID
     name: str
+    email: Optional[str] = None      # solo admin: para poder contactar a quien no se postuló
+    phone: Optional[str] = None
     similarity: float
     evaluation: Optional[EvalOut] = None
 
@@ -78,9 +80,11 @@ async def _listo(db: AsyncSession) -> AIProvider:
 
 async def _armar(db: AsyncSession, busqueda: TalentSearch, filas: list[dict]) -> SearchOut:
     ids = [f["candidate_id"] for f in filas]
-    nombres = dict((cid, f"{a} {b}".strip()) for cid, a, b in (await db.execute(
-        select(CandidateProfile.id, CandidateProfile.first_name, CandidateProfile.last_name)
-        .where(CandidateProfile.id.in_(ids)))).all()) if ids else {}
+    personas = {cid: (f"{a} {b}".strip(), mail, tel) for cid, a, b, mail, tel in (await db.execute(
+        select(CandidateProfile.id, CandidateProfile.first_name, CandidateProfile.last_name, User.email,
+               CandidateProfile.phone)
+        .join(User, User.id == CandidateProfile.user_id)
+        .where(CandidateProfile.id.in_(ids)))).all()} if ids else {}
     evals = {e.candidate_id: e for e in (await db.execute(select(TalentSearchEval).where(
         TalentSearchEval.query_hash == busqueda.query_hash, TalentSearchEval.candidate_id.in_(ids)))).scalars().all()} \
         if ids else {}
@@ -90,7 +94,9 @@ async def _armar(db: AsyncSession, busqueda: TalentSearch, filas: list[dict]) ->
     for f in filas:
         e = evals.get(f["candidate_id"])
         resultados.append(ResultOut(
-            candidate_id=f["candidate_id"], name=nombres.get(f["candidate_id"], ""), similarity=f["similarity"],
+            candidate_id=f["candidate_id"], name=personas.get(f["candidate_id"], ("",))[0],
+            email=personas.get(f["candidate_id"], ("", None))[1], phone=personas.get(f["candidate_id"], ("", None, None))[2],
+            similarity=f["similarity"],
             evaluation=EvalOut(status=e.status, score=e.score, req_evals=e.req_evals, evidence=e.evidence,
                                reasons=e.reasons) if e else None,
         ))

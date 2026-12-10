@@ -328,6 +328,11 @@ Está en la rama `feat/formularios-buscador-talency` (no en `main`) y suma **6 m
 - [ ] Mirar en producción (solo lectura) que `test_submissions` esté vacía: la migración
       `c3e5a7b9d1f4` se frena si tiene filas.
 - [ ] Migración ida y vuelta contra la base local descartable.
+- [ ] Revisar con la política de privacidad que cubra a quien responde un formulario **sin
+      cuenta** (qué se guarda, quién lo ve, IA opcional, 12 meses). Hasta entonces, no prender
+      los formularios para las empresas.
+- [ ] Al deployar, `cv_search_tick` (sin compuerta) empieza a leer los ~3.500 CVs de Cloudinary:
+      30 cada 10 min, ~20 h en total.
 
 ---
 

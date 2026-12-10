@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MagnifyingGlassIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { EnvelopeIcon, MagnifyingGlassIcon, PhoneIcon, SparklesIcon } from "@heroicons/react/24/outline";
 import { api } from "@/lib/api";
 import { mensajeDeError } from "@/lib/apiError";
 import { ETIQUETA_EN_DESARROLLO } from "@/lib/modulos";
@@ -17,6 +17,8 @@ interface Evaluacion {
 interface Resultado {
   candidate_id: string;
   name: string;
+  email?: string | null;
+  phone?: string | null;
   similarity: number;
   evaluation: Evaluacion | null;
 }
@@ -89,6 +91,7 @@ export default function BuscarConIaPage() {
       <p className="text-[#64748B] text-sm mb-5">
         Describí a quién buscás y la IA ordena toda la base, se haya postulado o no. Solo entran los
         perfiles que aceptaron el uso de IA; al resto los encontrás en Candidatos, que también busca en los CV.
+        Para buscar a alguien por nombre, usá Candidatos (acá no pongas nombres).
       </p>
 
       <form onSubmit={buscar} className="flex flex-col sm:flex-row gap-2 mb-6">
@@ -152,6 +155,20 @@ export default function BuscarConIaPage() {
                     <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-[#1C2230]">Sin evaluar por IA</span>
                   )}
                 </summary>
+                {(r.email || r.phone) && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-[#1C2230]">
+                    {r.email && (
+                      <a href={`mailto:${r.email}`} className="inline-flex items-center gap-1 hover:text-[#187B8E] break-all">
+                        <EnvelopeIcon className="w-4 h-4 shrink-0" /> {r.email}
+                      </a>
+                    )}
+                    {r.phone && (
+                      <a href={`tel:${r.phone}`} className="inline-flex items-center gap-1 hover:text-[#187B8E]">
+                        <PhoneIcon className="w-4 h-4 shrink-0" /> {r.phone}
+                      </a>
+                    )}
+                  </div>
+                )}
                 {r.evaluation?.status === "done" && (
                   <ul className="mt-3 space-y-1.5 text-sm">
                     {r.evaluation.req_evals.map(e => (
