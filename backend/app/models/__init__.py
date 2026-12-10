@@ -19,6 +19,7 @@ from app.models.history import ApplicationNote, ApplicationStatusHistory, Candid
 from app.models.landing import LandingStat
 from app.models.legal import LegalAcceptance
 from app.models.metrics import SiteEvent
+from app.models.forms import JobForm, JobFormAnswer, JobFormQuestion, JobFormResponse
 
 __all__ = [
     "EmailOutbox",
@@ -98,4 +99,8 @@ __all__ = [
     "LandingStat",
     "LegalAcceptance",
     "SiteEvent",
+    "JobForm",
+    "JobFormQuestion",
+    "JobFormResponse",
+    "JobFormAnswer",
 ]

@@ -196,6 +196,19 @@ async def cv_search_tick():
         logger.error("cv_search_tick_error", error=str(exc)[:300])
 
 
+async def forms_housekeeping():
+    """Formularios: borra las respuestas de personas sin cuenta con más de 12 meses."""
+    from app.services import forms
+    try:
+        async with async_session_maker() as db:
+            n = await forms.purgar_viejas(db)
+            await db.commit()
+            if n:
+                logger.info("forms_purged", count=n)
+    except Exception as exc:
+        logger.error("forms_housekeeping_error", error=str(exc)[:300])
+
+
 async def ai_index_tick():
     from app.services.ai.jobs import index_tick
     try:
@@ -319,6 +332,7 @@ def start_scheduler():
         scheduler.add_job(lifecycle_daily, "cron", hour=13, minute=0, timezone="UTC", max_instances=1, coalesce=True)
         scheduler.add_job(campaigns_conversions, "cron", hour=7, minute=0, timezone="UTC", max_instances=1, coalesce=True)
         scheduler.add_job(cv_review_housekeeping, "interval", hours=1, max_instances=1, coalesce=True)
+        scheduler.add_job(forms_housekeeping, "interval", hours=24, max_instances=1, coalesce=True)
         # IA: indexación cada 10 min y barrido nocturno a las 03:00 de Argentina (06:00 UTC).
         scheduler.add_job(ai_index_tick, "interval", minutes=10, max_instances=1, coalesce=True)
         scheduler.add_job(ai_nightly, "cron", hour=6, minute=0, timezone="UTC", max_instances=1, coalesce=True)
