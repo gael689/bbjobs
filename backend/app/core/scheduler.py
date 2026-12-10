@@ -322,6 +322,19 @@ async def purge_site_events():
             logger.info("site_events_purged", count=res.rowcount)
 
 
+async def talent_search_housekeeping():
+    """«Buscá con IA» del admin: frases y evaluaciones se borran a los 30 días."""
+    from app.services.ai import buscador_talency
+    try:
+        async with async_session_maker() as db:
+            n = await buscador_talency.purgar_viejas(db)
+            await db.commit()
+            if n:
+                logger.info("talent_searches_purged", count=n)
+    except Exception as exc:
+        logger.error("talent_search_housekeeping_error", error=str(exc)[:300])
+
+
 async def purge_ai_activity():
     """Retención del registro de actividad de la IA (Centro de IA): 13 meses, como la medición."""
     from app.models.ai import AiActivityLog
@@ -356,6 +369,7 @@ def start_scheduler():
         scheduler.add_job(ai_index_tick, "interval", minutes=10, max_instances=1, coalesce=True)
         scheduler.add_job(ai_nightly, "cron", hour=6, minute=0, timezone="UTC", max_instances=1, coalesce=True)
         scheduler.add_job(purge_ai_activity, "interval", hours=24, max_instances=1, coalesce=True)
+        scheduler.add_job(talent_search_housekeeping, "interval", hours=24, max_instances=1, coalesce=True)
 
     scheduler.add_job(purge_site_events, "interval", hours=24)
     scheduler.add_job(cv_search_tick, "interval", minutes=10, max_instances=1, coalesce=True)

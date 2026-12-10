@@ -37,6 +37,8 @@ const INTERRUPTORES: { clave: string; titulo: string; ayuda: string }[] = [
     ayuda: "Entiende frases como \"algo de administración part time en Punta Alta\" y propone los filtros. Apagado, el buscador funciona igual sin IA." },
   { clave: "asistente_ia_activo", titulo: "Asistentes con IA",
     ayuda: "Ayuda a las empresas a redactar la búsqueda (y avisa si piden algo discriminatorio) y sugiere a los postulantes habilidades según su CV. Apagado, las pantallas quedan como siempre." },
+  { clave: "buscador_ia_admin_activo", titulo: "Buscá con IA (admin)",
+    ayuda: "Describís a quién buscás y la IA ordena toda la base. Evaluar con IA los 20 primeros se hace a mano, con el tope de gasto del día. Apagado, queda el buscador de Candidatos, que ya busca en los CV." },
   { clave: "formularios_ia_activa", titulo: "Calificar formularios con IA",
     ayuda: "La IA marca si cada respuesta escrita de un formulario muestra lo que se busca, con la frase que lo respalda. Solo si la persona lo autorizó. Apagado, se ven las respuestas y el puntaje de las preguntas de opción." },
 ];

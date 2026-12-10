@@ -13,11 +13,14 @@ from datetime import datetime, timezone
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.ai import CandidateAiIndex, CandidateChunk, CandidateCvText, CandidateSummary, JobRecommendation
+from app.models.ai import (
+    CandidateAiIndex, CandidateChunk, CandidateCvText, CandidateSummary, JobRecommendation, TalentSearchEval,
+)
 from app.models.candidate import CandidateProfile
 
 # Todo lo que la IA guarda sobre una persona. account_deletion.py usa la misma lista.
-CANDIDATE_AI_MODELS = (CandidateChunk, CandidateCvText, CandidateAiIndex, JobRecommendation, CandidateSummary)
+CANDIDATE_AI_MODELS = (CandidateChunk, CandidateCvText, CandidateAiIndex, JobRecommendation, CandidateSummary,
+                       TalentSearchEval)
 
 
 async def purge_candidate_ai(db: AsyncSession, candidate_id: uuid.UUID) -> None:

@@ -198,7 +198,9 @@ CODIGO: dict[str, str] = {
                   "cambió no se vuelve a leer.",
     "evaluador": "Antes: el puntaje de todos los candidatos, sin IA. La IA solo ve a los 20 mejores postulantes y a los de la Base que la empresa ve (3, o 10 con pack). Después: "
                  "elige la frase del CV que respalda cada respuesta y escribe los motivos. Si no hay frase, "
-                 "el «cumple» se descarta. Un perfil y una búsqueda que no cambiaron no se vuelven a evaluar.",
+                 "el «cumple» se descarta. Un perfil y una búsqueda que no cambiaron no se vuelven a evaluar. "
+                 "También lo usa «Buscá con IA» del admin, solo cuando Talency aprieta «Evaluar» y sobre los "
+                 "primeros 20 por parecido (los requisitos de la frase los saca el agente Requisitos).",
     "revisor": "Solo se llama si el puntaje quedó en la franja dudosa y queda presupuesto en el día. Su "
                "respuesta pasa por los mismos controles que la del Evaluador.",
     "resumidor": "Cada línea tiene que estar respaldada por una frase del CV, o se descarta. Lo que no cambió "

@@ -1,0 +1,121 @@
+"""«Buscá con IA» del admin: Talency describe a quién busca y la IA ordena la base entera
+(services/ai/buscador_talency.py). Solo admin, detrás de la compuerta y del interruptor
+`buscador_ia_admin_activo`."""
+from __future__ import annotations
+
+import uuid
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func, not_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import get_db, require_role
+from app.core.features import require_new_modules
+from app.integrations.gemini_client import AIProvider, AIUnavailable, get_provider
+from app.models.ai import TalentSearch, TalentSearchEval
+from app.models.candidate import CandidateProfile
+from app.models.core import User, UserRole
+from app.models.settings import SettingKey
+from app.services.ai import buscador_talency as svc
+from app.services.settings import get_setting
+
+router = APIRouter(dependencies=[Depends(require_new_modules)])
+admin_only = require_role([UserRole.admin])
+
+
+def _provider() -> AIProvider | None:
+    try:
+        return get_provider()
+    except AIUnavailable:
+        return None
+
+
+class SearchIn(BaseModel):
+    q: str = Field(min_length=3, max_length=1000)
+
+
+class EvaluateIn(BaseModel):
+    candidate_ids: list[uuid.UUID] = Field(max_length=svc.MAX_EVALUAR)
+
+
+class EvalOut(BaseModel):
+    status: str
+    score: Optional[int] = None
+    req_evals: list[dict] = []
+    evidence: dict = {}
+    reasons: list[str] = []
+
+
+class ResultOut(BaseModel):
+    candidate_id: uuid.UUID
+    name: str
+    similarity: float
+    evaluation: Optional[EvalOut] = None
+
+
+class SearchOut(BaseModel):
+    query_hash: str
+    phrase: str
+    requirements: list[dict]
+    discarded: list[dict]
+    extracted_with_ai: bool
+    results: list[ResultOut]
+    # Perfiles que no pasan por la IA (no aceptaron la privacidad 3.0 o se opusieron): se buscan
+    # con el buscador de texto, que mira también los CV.
+    outside_ai: int
+
+
+async def _listo(db: AsyncSession) -> AIProvider:
+    if not await get_setting(db, SettingKey.buscador_ia_admin_activo):
+        raise HTTPException(status_code=409, detail="El buscador con IA está apagado (Módulos).")
+    provider = _provider()
+    if provider is None:
+        raise HTTPException(status_code=503, detail="No hay cuenta de Gemini configurada.")
+    return provider
+
+
+async def _armar(db: AsyncSession, busqueda: TalentSearch, filas: list[dict]) -> SearchOut:
+    ids = [f["candidate_id"] for f in filas]
+    nombres = dict((cid, f"{a} {b}".strip()) for cid, a, b in (await db.execute(
+        select(CandidateProfile.id, CandidateProfile.first_name, CandidateProfile.last_name)
+        .where(CandidateProfile.id.in_(ids)))).all()) if ids else {}
+    evals = {e.candidate_id: e for e in (await db.execute(select(TalentSearchEval).where(
+        TalentSearchEval.query_hash == busqueda.query_hash, TalentSearchEval.candidate_id.in_(ids)))).scalars().all()} \
+        if ids else {}
+    fuera = (await db.execute(select(func.count()).select_from(CandidateProfile).where(
+        CandidateProfile.deleted_at.is_(None), not_(svc.elegibles())))).scalar_one()
+    resultados = []
+    for f in filas:
+        e = evals.get(f["candidate_id"])
+        resultados.append(ResultOut(
+            candidate_id=f["candidate_id"], name=nombres.get(f["candidate_id"], ""), similarity=f["similarity"],
+            evaluation=EvalOut(status=e.status, score=e.score, req_evals=e.req_evals, evidence=e.evidence,
+                               reasons=e.reasons) if e else None,
+        ))
+    # Los evaluados primero por su puntaje; el resto, por parecido.
+    resultados.sort(key=lambda r: (-(r.evaluation.score if r.evaluation and r.evaluation.score is not None else -1),
+                                   -r.similarity))
+    return SearchOut(query_hash=busqueda.query_hash, phrase=busqueda.phrase, requirements=busqueda.requirements,
+                     discarded=busqueda.discarded, extracted_with_ai=busqueda.extracted_with_ai,
+                     results=resultados, outside_ai=int(fuera))
+
+
+@router.post("/admin/ai/talent-search", response_model=SearchOut)
+async def talent_search(payload: SearchIn, _: User = Depends(admin_only), db: AsyncSession = Depends(get_db)):
+    provider = await _listo(db)
+    busqueda = await svc.interpretar(db, provider, payload.q)
+    await db.commit()
+    return await _armar(db, busqueda, await svc.ranking(db, busqueda))
+
+
+@router.post("/admin/ai/talent-search/{query_hash}/evaluate", response_model=SearchOut)
+async def talent_search_evaluate(query_hash: str, payload: EvaluateIn, _: User = Depends(admin_only),
+                                 db: AsyncSession = Depends(get_db)):
+    provider = await _listo(db)
+    busqueda = await db.get(TalentSearch, query_hash)
+    if busqueda is None:
+        raise HTTPException(status_code=404, detail="Esa búsqueda ya no está: volvé a buscar.")
+    await svc.evaluar(db, provider, busqueda, payload.candidate_ids)
+    return await _armar(db, busqueda, await svc.ranking(db, busqueda))

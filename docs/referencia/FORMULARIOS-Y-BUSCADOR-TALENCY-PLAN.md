@@ -265,7 +265,15 @@ Todo en la rama `feat/formularios-buscador-talency` (sin push ni merge a `main`)
   empresa en esa búsqueda; mes calendario argentino, no se acumula. **No hay pantalla de admin
   para editar planes:** cambiar el cupo de un plan es `PATCH /admin/plans/{id}` (o a mano en la
   base) hasta que exista.
-- **Paso 5 — "Buscá con IA" en el admin:** pendiente.
+- **Paso 5 — «Buscá con IA» en el admin** (`/dashboard/admin/buscar-con-ia`, interruptor
+  `buscador_ia_admin_activo`, migración `b8d0f2a4c6e9`): la frase (sin contacto ni edad) pasa
+  por el agente **Requisitos** (puede ir por la clave gratis: no hay datos personales; feature
+  `requisitos`, no `busqueda`, que es solo-gratis); pgvector ordena por parecido a **toda la
+  base elegible** (aceptó 3.0 y no se opuso) sin ninguna llamada por candidato; el **Evaluador**
+  corre solo cuando Talency aprieta «Evaluar con IA los 20 primeros» (clave paga, tope del día,
+  caché por frase + candidato + ficha). Frases y evaluaciones se borran a los 30 días; las
+  evaluaciones entran en la oposición y en el borrado de cuenta. No hay agente nuevo: reusa
+  Requisitos y Evaluador.
 
 Migraciones nuevas en la rama (en orden): `c3e5a7b9d1f4`, `d4f6b8c0e2a5`, `e5a7c9d1f3b6`,
-`f6b8d0e2a4c7`, `a7c9e1f3b5d8`.
+`f6b8d0e2a4c7`, `a7c9e1f3b5d8`, `b8d0f2a4c6e9`.
