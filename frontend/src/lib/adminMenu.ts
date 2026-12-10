@@ -4,6 +4,7 @@ import {
   MegaphoneIcon, DocumentMagnifyingGlassIcon, BuildingStorefrontIcon, PresentationChartLineIcon,
   BoltIcon, InboxArrowDownIcon, PaperAirplaneIcon, HeartIcon, AtSymbolIcon,
   CpuChipIcon, UserGroupIcon, AdjustmentsHorizontalIcon, ListBulletIcon, PencilSquareIcon, RocketLaunchIcon,
+  ClipboardDocumentListIcon,
 } from "@heroicons/react/24/outline";
 
 /**
@@ -45,6 +46,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { href: "/dashboard/admin/empresas", label: "Empresas", icon: BuildingOffice2Icon, desc: "Verificar, rechazar o suspender empresas." },
       { href: "/dashboard/admin/candidatos", label: "Candidatos", icon: UsersIcon, desc: "Todos los perfiles de postulantes." },
       { href: "/dashboard/admin/busquedas", label: "Búsquedas y postulantes", icon: BriefcaseIcon, desc: "Aprobar búsquedas y ver sus postulantes." },
+      { href: "/dashboard/admin/formularios", label: "Formularios", icon: ClipboardDocumentListIcon, desc: "Preguntas por búsqueda, link para compartir y respuestas ordenadas." },
       { href: "/dashboard/admin/mensajes", label: "Mensajes", icon: ChatBubbleLeftRightIcon, desc: "Contacto, arrepentimientos y problemas reportados." },
       { href: "/dashboard/admin/notificaciones", label: "Notificaciones", icon: BellIcon, desc: "Tus avisos dentro del panel." },
     ],
