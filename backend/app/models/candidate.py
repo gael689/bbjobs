@@ -93,6 +93,9 @@ class Experience(UUIDMixin, Base):
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Rubro del puesto (services/rubros.py) y el título con que se calculó: si cambia, se recalcula.
+    industry_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("industries.id", ondelete="SET NULL"), nullable=True)
+    industry_from_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
 class EducationLevel(str, enum.Enum):
     secundario = "secundario"

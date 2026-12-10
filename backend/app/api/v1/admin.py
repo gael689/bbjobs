@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func, desc
+from sqlalchemy import func, desc, or_
 from typing import List, Optional
 from datetime import datetime, timezone, timedelta
 import uuid
@@ -9,7 +9,7 @@ import uuid
 from app.api.deps import get_db, require_role
 from app.models.core import User, UserRole, AdminProfile
 from app.models.company import CompanyProfile, VerificationStatus
-from app.models.candidate import CandidateProfile, Education, Gender, Availability
+from app.models.candidate import CandidateProfile, Education, Experience, Gender, Availability
 from app.models.catalogs import Industry
 from app.models.job import JobPosting, Application, JobPostingStatus, JobModerationStatus
 from app.models.alerts import AuditLog
@@ -551,7 +551,7 @@ async def list_candidates(
     zone_id: Optional[uuid.UUID] = Query(None),
     has_cv: Optional[bool] = Query(None),
     education_level: Optional[str] = Query(None, description="Título alcanzado (derivado de educations)"),
-    industry_id: Optional[uuid.UUID] = Query(None, description="Rubro: se postuló a alguna búsqueda de ese rubro"),
+    industry_id: Optional[uuid.UUID] = Query(None, description="Rubro: de alguna búsqueda a la que se postuló o de alguno de sus puestos"),
     _: User = Depends(require_role([UserRole.admin])),
     db: AsyncSession = Depends(get_db),
 ):
@@ -563,12 +563,15 @@ async def list_candidates(
     for condicion in condiciones_texto(q, en_cv=True):
         query = query.where(condicion)
     if industry_id is not None:
-        # Rubro = el de alguna búsqueda a la que se postuló (plan §3.2, opción a). La clasificación
-        # de sus puestos (opción b) se suma cuando esté.
-        query = query.where(
+        # Rubro (plan §3.2): el de alguna búsqueda a la que se postuló, o el de alguno de sus
+        # puestos (services/rubros.py).
+        query = query.where(or_(
             select(Application.id).join(JobPosting, JobPosting.id == Application.job_posting_id)
             .where(Application.candidate_id == CandidateProfile.id, JobPosting.industry_id == industry_id)
-            .exists())
+            .exists(),
+            select(Experience.id).where(Experience.candidate_id == CandidateProfile.id,
+                                        Experience.industry_id == industry_id).exists(),
+        ))
     if gender is not None:
         query = query.where(CandidateProfile.gender == gender)
     if has_own_transport is not None:

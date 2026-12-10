@@ -183,7 +183,7 @@ export default function AdminCandidatosPage() {
           <select
             value={filters.industry_id}
             onChange={e => setFilters(f => ({ ...f, industry_id: e.target.value }))}
-            title="Rubros de las búsquedas a las que se postuló"
+            title="Rubro de las búsquedas a las que se postuló o de los puestos de su experiencia"
             className="border border-[#DDE3EC] rounded-lg px-2.5 py-1.5 text-xs text-[#1C2230] bg-white focus:outline-none focus:border-[#1E8EA3]"
           >
             <option value="">Rubro (todos)</option>

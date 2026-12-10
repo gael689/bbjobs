@@ -218,3 +218,37 @@ async def test_solo_el_admin(maker, client):
     client.sesion.user = w["users"]["pdf"]
     r = await client.get("/api/v1/admin/candidates", params={"q": "tecnico"})
     assert r.status_code == 403
+
+
+async def test_filtro_por_rubro_de_sus_puestos(maker, client):
+    """Paula no se postuló a nada, pero su puesto ("Técnica electrónica") es de industria."""
+    from app.services import rubros
+
+    w = await _world(maker)
+    async with maker() as db:
+        industria = (await db.execute(select(Industry).where(Industry.slug == "industria"))).scalar_one_or_none()
+        if industria is None:
+            industria = Industry(id=uuid.uuid4(), name="Industria", slug="industria")
+            db.add(industria)
+            await db.commit()
+        while True:   # la base es compartida: puede haber puestos de otros tests sin clasificar
+            stats = await rubros.clasificar_pendientes(db)
+            await db.commit()
+            if not (stats["clasificados"] + stats["sin_rubro"]):
+                break
+        exp = (await db.execute(select(Experience).where(
+            Experience.candidate_id == w["cands"]["perfil"].id))).scalar_one()
+        assert exp.industry_id == industria.id and exp.industry_from_title == exp.role_title
+
+    res = await _buscar(client, w, q=f"Test{w['tag']}", industry_id=str(industria.id))
+    assert set(res) == {"perfil"}
+
+    # Cambia el título: se vuelve a clasificar.
+    async with maker() as db:
+        exp = await db.get(Experience, exp.id)
+        exp.role_title = "Moza"
+        await db.commit()
+        await rubros.clasificar_pendientes(db)
+        await db.commit()
+        exp = await db.get(Experience, exp.id)
+        assert exp.industry_id != industria.id

@@ -177,7 +177,8 @@ async def cv_review_housekeeping():
 
 
 async def cv_search_tick():
-    """Texto de los CVs para el buscador del admin (services/cv_search.py). Sin IA: corre siempre."""
+    """Buscador del admin: texto de los CVs (services/cv_search.py) y rubro de cada puesto
+    (services/rubros.py). Sin IA: corre siempre, también con la compuerta cerrada."""
     from app.services import cv_search
     from app.services.ai.jobs import fetch_cv
     try:
@@ -185,6 +186,12 @@ async def cv_search_tick():
             stats = await cv_search.tick(db, fetch_cv)
             if any(stats.values()):
                 logger.info("cv_search_tick", **stats)
+        async with async_session_maker() as db:
+            from app.services import rubros
+            stats = await rubros.clasificar_pendientes(db)
+            await db.commit()
+            if stats["clasificados"] or stats["sin_rubro"]:
+                logger.info("rubros_tick", **stats)
     except Exception as exc:
         logger.error("cv_search_tick_error", error=str(exc)[:300])
 
