@@ -237,12 +237,35 @@ candidato ve qué empresa lo desbloqueó (ya existe en
 Pendiente chica: plazo de borrado de respuestas sin cuenta (propuesta 12 meses).
 
 ## 9. Avance
-- **10/12/2026 — hecho (sin commit todavía):**
-  - Paso 1: router, modelos y schemas psicométricos fuera; migración `c3e5a7b9d1f4` que borra las
-    5 tablas y `plans.includes_psychometric_results` (se frena si `test_submissions` tiene filas);
-    textos de la home y de las páginas de selección cambiados.
-  - Paso 2 (parte): `candidate_cv_search` (migración `d4f6b8c0e2a5`) llenado por `cv_search_tick`
-    cada 10 min, 30 CVs por vuelta, sin compuerta (no usa IA); el buscador del admin busca también
-    en el CV y marca "Encontrado en el CV"; filtro de rubro por postulaciones (opción a). Tests en
-    `tests/test_cv_search_db.py`.
-- Falta del paso 2: clasificar los puestos en rubros (opción b) y los sinónimos de profesión.
+Todo en la rama `feat/formularios-buscador-talency` (sin push ni merge a `main`).
+
+- **Paso 1 — tests psicométricos fuera** (`02fbc76`): router, modelos y schemas fuera; migración
+  `c3e5a7b9d1f4` borra las 5 tablas y `plans.includes_psychometric_results`. **Se frena si
+  `test_submissions` tiene filas**: antes del deploy hay que mirar en producción (solo lectura) que
+  esté vacía. Textos de la home y de las páginas de selección cambiados.
+- **Paso 2 — buscador del admin** (`02fbc76`, `3bcf916`): `candidate_cv_search` (migración
+  `d4f6b8c0e2a5`) llenado por `cv_search_tick` cada 10 min, sin compuerta (no usa IA); busca en el
+  CV y marca "Encontrado en el CV". Rubro por postulaciones **y** por el título de cada puesto
+  (`services/rubros.py`, reglas fijas, migración `e5a7c9d1f3b6`). Los sinónimos de profesión ya
+  estaban en `job_search.SYNONYM_GROUPS`. Falta (opcional): IA para los títulos que las reglas no
+  clasifican.
+- **Paso 3 — formularios** (`be07344` backend, `298a319` frontend): migración `f6b8d0e2a4c7`;
+  editor, respuestas, CSV, link público `/formulario/<token>` (noindex), asociación por sesión o
+  mail, sugerencia por nombre confirmada por una persona, retención de 12 meses sin cuenta.
+- **Paso 4 — Calificador de formularios** (`ce89a3b` + arreglos): agente `calificador_formularios`
+  (clave paga, feature `formularios`, interruptor `formularios_ia_activa`), cita literal validada
+  por código, puntaje por código, `forms_ai_tick` cada 5 min. La oposición a la IA se vuelve a
+  mirar al calificar y al asociar a mano. Lo que el tachado de datos deja vacío no cuenta.
+  **Cambio respecto de §2.3:** el "Revisor de preguntas" quedó como **reglas fijas sin IA**
+  (`formularios.revisar_preguntas`: datos protegidos + preguntas de personalidad), no como agente
+  de la clave gratis: no cuesta nada, no falla por cuota y alcanza para lo que tiene que avisar.
+- **Paso 6 — desbloqueo gratis del mes** (`49c3556` + arreglos): `plans.free_recommendation_unlocks_per_month`
+  (la migración `a7c9e1f3b5d8` pone **1 en todos los planes que existen**), `talent_unlocks` sin
+  pack (`free_month`, `job_id`), solo para los perfiles de la Base que la IA le muestra a esa
+  empresa en esa búsqueda; mes calendario argentino, no se acumula. **No hay pantalla de admin
+  para editar planes:** cambiar el cupo de un plan es `PATCH /admin/plans/{id}` (o a mano en la
+  base) hasta que exista.
+- **Paso 5 — "Buscá con IA" en el admin:** pendiente.
+
+Migraciones nuevas en la rama (en orden): `c3e5a7b9d1f4`, `d4f6b8c0e2a5`, `e5a7c9d1f3b6`,
+`f6b8d0e2a4c7`, `a7c9e1f3b5d8`.

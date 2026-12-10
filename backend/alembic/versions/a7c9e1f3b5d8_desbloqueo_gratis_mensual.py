@@ -1,7 +1,7 @@
 """Desbloqueo gratis por mes de un perfil recomendado por la IA, según el plan
 
 plans.free_recommendation_unlocks_per_month (plan gratis: 1) y talent_unlocks sin pack
-(free_month + job_id). FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md §4.
+(free_month + job_id). Todos los planes que ya existen arrancan en 1. FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md §4.
 
 Revision ID: a7c9e1f3b5d8
 Revises: f6b8d0e2a4c7
@@ -21,7 +21,7 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.add_column('plans', sa.Column('free_recommendation_unlocks_per_month', sa.Integer(),
                                      server_default='0', nullable=False))
-    op.execute("UPDATE plans SET free_recommendation_unlocks_per_month = 1 WHERE code = 'free'")
+    op.execute("UPDATE plans SET free_recommendation_unlocks_per_month = 1")
     op.add_column('talent_unlocks', sa.Column('free_month', sa.Date(), nullable=True))
     op.add_column('talent_unlocks', sa.Column('job_id', sa.UUID(), nullable=True))
     op.create_foreign_key('fk_talent_unlocks_job_id', 'talent_unlocks', 'job_postings', ['job_id'], ['id'],

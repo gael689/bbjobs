@@ -323,6 +323,12 @@ tests psicométricos, que quedan descartados), buscador del admin sobre los ~3.5
 1 desbloqueo gratis por mes de los recomendados ocultos. Plan y decisiones pendientes:
 `docs/referencia/FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md`.
 
+Está en la rama `feat/formularios-buscador-talency` (no en `main`) y suma **5 migraciones más**
+(lista en §9 del plan). Antes de deployarla:
+- [ ] Mirar en producción (solo lectura) que `test_submissions` esté vacía: la migración
+      `c3e5a7b9d1f4` se frena si tiene filas.
+- [ ] Migración ida y vuelta contra la base local descartable.
+
 ---
 
 ## Después del lanzamiento: mejoras que salieron de revisar otros portales (20/11/2026)

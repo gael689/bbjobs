@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.gemini_client import AIError, AIProvider
 from app.models.ai import JobAiProfile
+from app.models.candidate import CandidateProfile
 from app.models.forms import TIPOS_TEXTO, JobForm, JobFormAnswer, JobFormQuestion, JobFormResponse
 from app.models.job import JobPosting
 from app.models.settings import SettingKey
@@ -130,6 +131,12 @@ def validar(data: CalificacionOut, ref: str, ids: dict[str, uuid.UUID],
 
 async def calificar(db: AsyncSession, provider: AIProvider, response: JobFormResponse) -> str:
     """Evalúa una respuesta pendiente. No commitea. Devuelve el `ai_status` final."""
+    # La oposición a la IA se vuelve a mirar acá: la respuesta pudo asociarse a la cuenta después
+    # de enviarse (a mano o por mail), con la oposición ya cargada.
+    if response.candidate_id is not None:
+        perfil_c = await db.get(CandidateProfile, response.candidate_id)
+        if perfil_c is not None and perfil_c.ai_opt_out_at is not None:
+            return "oposicion"
     form = await db.get(JobForm, response.form_id)
     job = await db.get(JobPosting, form.job_id) if form else None
     if form is None or job is None:
@@ -143,14 +150,23 @@ async def calificar(db: AsyncSession, provider: AIProvider, response: JobFormRes
 
     nombres = [p for p in response.name.split() if len(p) >= 3] + [response.name]
     respuestas: dict[uuid.UUID, str] = {}
+    omitidas: set[uuid.UUID] = set()
     for q in preguntas:
         a = answers.get(q.id)
-        if q.kind in TIPOS_TEXTO and a is not None and a.text:
+        if q.kind in TIPOS_TEXTO and a is not None and (a.text or "").strip():
             limpio = redact(sanitize_text(a.text, MAX_RESPUESTA), known_names=nombres,
                             known_phones=[response.whatsapp or ""], known_emails=[response.email]).text
-            respuestas[q.id] = limpio
+            if limpio.strip():
+                respuestas[q.id] = limpio
+            else:
+                # El tachado de datos personales se llevó todo: no se manda ni cuenta (sería
+                # castigar a la persona por cómo funciona el tachado). Queda para leer a mano.
+                omitidas.add(q.id)
     if any(detect_injection(t) for t in respuestas.values()):
         return "revisar_a_mano"
+    preguntas = [q for q in preguntas if q.id not in omitidas]
+    if not respuestas:
+        return "sin_texto"      # nada escrito que mirar: no se gasta una llamada
 
     ref = "#" + hashlib.sha256(str(response.id).encode()).hexdigest()[:6]
     prompt, ids = armar_prompt(ref, job.title, requisitos, preguntas, respuestas)

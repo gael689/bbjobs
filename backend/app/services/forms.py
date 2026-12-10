@@ -12,13 +12,13 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.candidate import CandidateProfile
 from app.models.core import User, UserRole
 from app.models.forms import (
-    MULTIPLE, POR_MAIL, POR_SESION, TIPOS_OPCION, TIPOS_TEXTO, UNICA, JobFormQuestion, JobFormResponse,
+    MULTIPLE, POR_MAIL, POR_SESION, TIPOS_OPCION, TIPOS_TEXTO, UNICA, JobFormAnswer, JobFormQuestion, JobFormResponse,
 )
 from app.models.job import Application
 from app.services.job_search import normalize_text
@@ -80,6 +80,12 @@ async def vincular(db: AsyncSession, response: JobFormResponse, candidate_id: uu
     response.suggested_candidate_id = None
     response.application_id = (await db.execute(select(Application.id).where(
         Application.candidate_id == candidate_id, Application.job_posting_id == job_id))).scalar_one_or_none()
+    # Si esa cuenta se opuso a la IA, la oposición gana sobre la casilla del formulario.
+    perfil = await db.get(CandidateProfile, candidate_id)
+    if perfil is not None and perfil.ai_opt_out_at is not None and response.ai_status != "sin_preguntas":
+        response.ai_status, response.ai_score, response.ai_version = "oposicion", None, None
+        await db.execute(update(JobFormAnswer).where(JobFormAnswer.response_id == response.id)
+                         .values(ai_verdict=None, ai_quote=None))
 
 
 def puntaje_opciones(preguntas: list[JobFormQuestion], seleccion: dict[uuid.UUID, list[int]]) -> int | None:

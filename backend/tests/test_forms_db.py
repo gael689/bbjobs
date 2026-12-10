@@ -477,3 +477,46 @@ async def test_avisa_preguntas_de_personalidad_o_datos_protegidos(maker, client)
     ]}
     form = await _crear(client, w, payload)
     assert [x["index"] for x in form["warnings"]] == [0, 1]
+
+
+async def test_asociar_despues_a_quien_se_opuso_no_va_a_la_ia(maker, client, monkeypatch):
+    w = await _world(maker)
+    form = await _crear(client, w)
+    # Olga se opuso a la IA; responde con otro mail y marcando la casilla: queda pendiente.
+    await _enviar(client, form, _respuesta(form, email=f"olga-otro-{w['tag']}@mail.com", name=f"Olga Ruiz{w['tag']}"))
+    _como(client, w["admin"])
+    filas = {f["email"]: f for f in (await client.get(f"/api/v1/admin/jobs/{w['ja'].id}/form/responses")).json()}
+    fila = filas[f"olga-otro-{w['tag']}@mail.com"]
+    assert fila["ai_status"] == "pendiente"
+    r = await client.post(f"/api/v1/admin/jobs/{w['ja'].id}/form/responses/{fila['id']}/link")
+    assert r.status_code == 200 and r.json()["ai_status"] == "oposicion"
+
+    # Y aunque quedara pendiente por otro camino, el calificador lo vuelve a mirar.
+    async with maker() as db:
+        resp = await db.get(JobFormResponse, uuid.UUID(fila["id"]))
+        resp.ai_status = "pendiente"
+        await db.commit()
+    await _prender_ia(maker)
+    prov = _Proveedor([])
+    await _tick(maker, prov, monkeypatch)
+    assert not any(f"Olga" in p for _, p in prov.prompts)
+    async with maker() as db:
+        assert (await db.get(JobFormResponse, uuid.UUID(fila["id"]))).ai_status == "oposicion"
+
+
+async def test_lo_que_el_tachado_vacia_no_cuenta_como_no_responde(maker, client, monkeypatch):
+    from app.services.ai import formularios as ia
+    from app.services.ai.redact import Redaction
+    w = await _world(maker)
+    form = await _crear(client, w)
+    await _enviar(client, form, _respuesta(form, email=f"tachado-{w['tag']}@mail.com", texto="algo personal"))
+    monkeypatch.setattr(ia, "redact", lambda *a, **k: Redaction(text=""))
+    await _prender_ia(maker)
+    prov = _Proveedor([])
+    await _tick(maker, prov, monkeypatch)
+    async with maker() as db:
+        r = (await db.execute(select(JobFormResponse).where(
+            JobFormResponse.email_norm == f"tachado-{w['tag']}@mail.com"))).scalar_one()
+    # La única pregunta escrita respondida se tachó entera: no hay nada que mandar ni que puntuar en 0.
+    assert r.ai_score is None and r.ai_status == "sin_texto"
+    assert not any(f"tachado-{w['tag']}" in p for _, p in prov.prompts)

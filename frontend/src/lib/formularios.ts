@@ -84,6 +84,7 @@ export const ESTADO_IA_LABEL: Record<string, string> = {
   sin_preguntas: "Sin preguntas de texto",
   error: "La IA no pudo evaluarla",
   revisar_a_mano: "Para leer a mano (texto raro para la IA)",
+  sin_texto: "No respondió las preguntas escritas",
 };
 
 export const VEREDICTO_LABEL: Record<string, string> = {
