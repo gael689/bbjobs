@@ -57,7 +57,6 @@ class PlanCreate(BaseModel):
     currency: str = "ARS"
     max_active_job_postings: Optional[int] = None
     max_visible_applications_per_posting: Optional[int] = None
-    includes_psychometric_results: bool = False
     includes_observatory_full: bool = False
     included_featured_per_month: int = 0
     features_json: Optional[dict[str, Any]] = None

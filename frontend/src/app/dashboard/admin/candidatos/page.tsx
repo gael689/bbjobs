@@ -36,11 +36,13 @@ function buildParams(f: CandidateFilters): Record<string, ValorFiltro> {
     zone_id: f.zone_id || undefined,
     has_cv: f.has_cv ? f.has_cv === "true" : undefined,
     education_level: f.education_level || undefined,
+    industry_id: f.industry_id || undefined,
   };
 }
 
 export default function AdminCandidatosPage() {
   const [zones, setZones] = useState<Zone[]>([]);
+  const [rubros, setRubros] = useState<Zone[]>([]);
   // Dos estados y no uno: `filters` es lo que hay tipeado en el formulario y `aplicados` es
   // lo que se está pidiendo. Sin esa separación, cada tecla en el buscador dispararía un
   // pedido — la pantalla filtra al apretar "Filtrar", no al tipear.
@@ -59,6 +61,7 @@ export default function AdminCandidatosPage() {
 
   useEffect(() => {
     api.get("/catalogs/zones").then(r => setZones(r.data)).catch(() => {});
+    api.get("/catalogs/industries").then(r => setRubros(r.data)).catch(() => {});
   }, []);
 
   function applyFilters(e: React.FormEvent) {
@@ -91,7 +94,10 @@ export default function AdminCandidatosPage() {
   return (
     <div className="px-4 sm:px-6 py-8">
       <h1 className="text-2xl font-display font-bold text-[#1C2230] mb-1">Candidatos</h1>
-      <p className="text-[#64748B] text-sm mb-6">Candidatos registrados en la plataforma.</p>
+      <p className="text-[#64748B] text-sm mb-6">
+        Todos los candidatos registrados. El buscador mira nombre, puestos, empresas, estudios,
+        habilidades y también el texto del CV.
+      </p>
 
       {candidates.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
@@ -124,7 +130,7 @@ export default function AdminCandidatosPage() {
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
           <input
-            placeholder="Nombre..."
+            placeholder="Nombre, puesto o palabra del CV (ej.: técnico electrónico)"
             value={filters.q}
             onChange={e => setFilters(f => ({ ...f, q: e.target.value }))}
             className="col-span-2 border border-[#DDE3EC] rounded-lg px-2.5 py-1.5 text-xs text-[#1C2230] focus:outline-none focus:border-[#1E8EA3]"
@@ -173,6 +179,15 @@ export default function AdminCandidatosPage() {
           >
             <option value="">Zona (todas)</option>
             {zones.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
+          </select>
+          <select
+            value={filters.industry_id}
+            onChange={e => setFilters(f => ({ ...f, industry_id: e.target.value }))}
+            title="Rubros de las búsquedas a las que se postuló"
+            className="border border-[#DDE3EC] rounded-lg px-2.5 py-1.5 text-xs text-[#1C2230] bg-white focus:outline-none focus:border-[#1E8EA3]"
+          >
+            <option value="">Rubro (todos)</option>
+            {rubros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
           <select
             value={filters.education_level}
@@ -247,6 +262,7 @@ export default function AdminCandidatosPage() {
                     {c.gender && <span className="text-[10px] font-medium bg-[#FAFBFD] text-[#64748B] border border-[#DDE3EC] px-1.5 py-0.5 rounded-full">{CANDIDATE_GENDER_LABEL[c.gender]}</span>}
                     {c.highest_education_level && <span className="text-[10px] font-medium bg-[#FAFBFD] text-[#64748B] border border-[#DDE3EC] px-1.5 py-0.5 rounded-full">{EDUCATION_LEVEL_LABEL[c.highest_education_level] || c.highest_education_level}</span>}
                     {c.has_own_transport != null && <span className="text-[10px] font-medium bg-[#FAFBFD] text-[#64748B] border border-[#DDE3EC] px-1.5 py-0.5 rounded-full">{c.has_own_transport ? "Con movilidad" : "Sin movilidad"}</span>}
+                    {c.found_in_cv && <span title="La palabra buscada aparece en el CV, no en el perfil" className="text-[10px] font-bold bg-[#E6F4F7] text-[#187B8E] border border-[#9ED4DF] px-1.5 py-0.5 rounded-full">Encontrado en el CV</span>}
                     {c.immediate_availability && <span className="text-[10px] font-bold bg-[#D4B7A2]/25 text-[#1C2230] border border-[#D4B7A2] px-1.5 py-0.5 rounded-full">Disp. inmediata</span>}
                   </div>
                 </div>

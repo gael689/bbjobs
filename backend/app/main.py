@@ -15,7 +15,7 @@ from app.core.scheduler import start_scheduler
 from app.core.limiter import limiter
 from app.api.v1 import (
     health, companies, candidates, skills, catalogs,
-    jobs, applications, tests, plans, subscriptions, payments, talent, webhooks,
+    jobs, applications, plans, subscriptions, payments, talent, webhooks,
     admin, notifications, account, me, onboarding, contact, landing, emails, cv_review, prospects, recommendations, campaigns,
     ai_assist, metrics, admin_ai, para_vos, admin_mail, admin_prospeccion, admin_textos,
 )
@@ -81,7 +81,6 @@ app.include_router(candidates.router, prefix="/api/v1", tags=["candidates"])
 app.include_router(skills.router, prefix="/api/v1", tags=["skills"])
 app.include_router(jobs.router, prefix="/api/v1", tags=["jobs"])
 app.include_router(applications.router, prefix="/api/v1", tags=["applications"])
-app.include_router(tests.router, prefix="/api/v1", tags=["tests"])
 app.include_router(plans.router, prefix="/api/v1", tags=["plans"])
 app.include_router(subscriptions.router, prefix="/api/v1", tags=["subscriptions"])
 app.include_router(payments.router, prefix="/api/v1", tags=["payments"])

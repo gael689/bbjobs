@@ -548,7 +548,7 @@ export default function HomeClient({
                   "Publicación de búsquedas laborales en pocos minutos",
                   "Panel centralizado para gestionar todas las postulaciones",
                   "Candidatos recomendados con IA para cada búsqueda, con el porqué de cada uno",
-                  "Evaluaciones psicométricas opcionales y acceso a resultados — Próximamente",
+                  "Formularios a medida por búsqueda para conocer mejor a los postulantes — Próximamente",
                   "Verificación de la cuenta empresarial por Talency",
                 ].map(item => (
                   <div key={item} className="flex items-start gap-3">
@@ -642,7 +642,7 @@ export default function HomeClient({
             ¿Preferís que nos encarguemos de la selección?
           </h2>
           <p className="text-[#94A3B8] mb-8 max-w-xl mx-auto">
-            El equipo de Talency puede acompañarte durante todo el proceso: relevamiento del perfil, publicación de la búsqueda, revisión de postulaciones, entrevistas, evaluaciones psicométricas y presentación de candidatos.
+            El equipo de Talency puede acompañarte durante todo el proceso: relevamiento del perfil, publicación de la búsqueda, revisión de postulaciones, cuestionarios a medida, entrevistas y presentación de candidatos.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/seleccion-de-personal" className="inline-flex items-center gap-2 bg-[#1E8EA3] text-white font-bold rounded-xl px-8 py-3.5 hover:bg-[#187B8E] transition-colors">

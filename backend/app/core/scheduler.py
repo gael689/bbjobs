@@ -176,6 +176,19 @@ async def cv_review_housekeeping():
         logger.error("cv_review_housekeeping_error", error=str(exc)[:300])
 
 
+async def cv_search_tick():
+    """Texto de los CVs para el buscador del admin (services/cv_search.py). Sin IA: corre siempre."""
+    from app.services import cv_search
+    from app.services.ai.jobs import fetch_cv
+    try:
+        async with async_session_maker() as db:
+            stats = await cv_search.tick(db, fetch_cv)
+            if any(stats.values()):
+                logger.info("cv_search_tick", **stats)
+    except Exception as exc:
+        logger.error("cv_search_tick_error", error=str(exc)[:300])
+
+
 async def ai_index_tick():
     from app.services.ai.jobs import index_tick
     try:
@@ -305,5 +318,6 @@ def start_scheduler():
         scheduler.add_job(purge_ai_activity, "interval", hours=24, max_instances=1, coalesce=True)
 
     scheduler.add_job(purge_site_events, "interval", hours=24)
+    scheduler.add_job(cv_search_tick, "interval", minutes=10, max_instances=1, coalesce=True)
     scheduler.start()
     logger.info("scheduler_started")

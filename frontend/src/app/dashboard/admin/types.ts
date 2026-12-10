@@ -40,6 +40,8 @@ export interface Candidate {
   immediate_availability?: boolean;
   highest_education_level?: string;
   completion_percent: number;
+  /** La búsqueda de texto lo encontró sólo dentro del PDF del CV. */
+  found_in_cv?: boolean;
 }
 
 export interface CandidateFilters {
@@ -53,11 +55,12 @@ export interface CandidateFilters {
   zone_id: string;
   has_cv: "" | "true" | "false";
   education_level: string;
+  industry_id: string;
 }
 
 export const EMPTY_CANDIDATE_FILTERS: CandidateFilters = {
   q: "", age_min: "", age_max: "", gender: "", has_own_transport: "", availability: "",
-  immediate_availability: false, zone_id: "", has_cv: "", education_level: "",
+  immediate_availability: false, zone_id: "", has_cv: "", education_level: "", industry_id: "",
 };
 
 export const CANDIDATE_GENDER_LABEL: Record<CandidateGender, string> = {

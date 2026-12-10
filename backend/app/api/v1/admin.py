@@ -113,6 +113,8 @@ class CandidateAdminResponse(BaseModel):
     immediate_availability: Optional[bool] = None
     highest_education_level: Optional[str] = None
     completion_percent: int = 0
+    # La búsqueda de texto lo encontró sólo dentro del PDF del CV (no en el perfil).
+    found_in_cv: bool = False
 
     class Config:
         from_attributes = True
@@ -537,7 +539,7 @@ async def takedown_job(
 
 @router.get("/admin/candidates", response_model=Paginated[CandidateAdminResponse])
 async def list_candidates(
-    q: Optional[str] = Query(None, max_length=200, description="Nombre, apellido, puesto, empresa, estudios o habilidades"),
+    q: Optional[str] = Query(None, max_length=200, description="Nombre, apellido, puesto, empresa, estudios, habilidades o texto del CV"),
     page: int = PageQuery,
     page_size: int = PageSizeQuery,
     age_min: Optional[int] = Query(None, ge=0),
@@ -549,15 +551,24 @@ async def list_candidates(
     zone_id: Optional[uuid.UUID] = Query(None),
     has_cv: Optional[bool] = Query(None),
     education_level: Optional[str] = Query(None, description="Título alcanzado (derivado de educations)"),
+    industry_id: Optional[uuid.UUID] = Query(None, description="Rubro: se postuló a alguna búsqueda de ese rubro"),
     _: User = Depends(require_role([UserRole.admin])),
     db: AsyncSession = Depends(get_db),
 ):
     query = select(CandidateProfile).where(CandidateProfile.deleted_at.is_(None))
     # Mismo buscador que los postulantes (sin tildes, nombre y apellido juntos, puesto,
     # empresa, estudios, habilidades), sin el parecido por tipeo: sobre toda la base no hay una
-    # búsqueda que acote contra qué medir si la palabra "existe".
-    for condicion in condiciones_texto(q):
+    # búsqueda que acote contra qué medir si la palabra "existe". Para el admin suma el texto del
+    # PDF del CV (`candidate_cv_search`): lo que Eugenia no encontraba entre los 3.500.
+    for condicion in condiciones_texto(q, en_cv=True):
         query = query.where(condicion)
+    if industry_id is not None:
+        # Rubro = el de alguna búsqueda a la que se postuló (plan §3.2, opción a). La clasificación
+        # de sus puestos (opción b) se suma cuando esté.
+        query = query.where(
+            select(Application.id).join(JobPosting, JobPosting.id == Application.job_posting_id)
+            .where(Application.candidate_id == CandidateProfile.id, JobPosting.industry_id == industry_id)
+            .exists())
     if gender is not None:
         query = query.where(CandidateProfile.gender == gender)
     if has_own_transport is not None:
@@ -605,6 +616,13 @@ async def list_candidates(
         ).scalars().all():
             educaciones.setdefault(e.candidate_id, []).append(e)
     completions = await compute_profile_completion_bulk(db, profiles)
+    # Los que aparecieron sólo por el CV: los de la página que no pasan la búsqueda sin el CV.
+    en_perfil: set[uuid.UUID] = set()
+    if profiles and q:
+        consulta = select(CandidateProfile.id).where(CandidateProfile.id.in_([p.id for p in profiles]))
+        for condicion in condiciones_texto(q):
+            consulta = consulta.where(condicion)
+        en_perfil = set((await db.execute(consulta)).scalars().all())
 
     enriched = []
     for profile in profiles:
@@ -632,6 +650,7 @@ async def list_candidates(
                 immediate_availability=profile.immediate_availability,
                 highest_education_level=level,
                 completion_percent=completion.percent,
+                found_in_cv=bool(q) and profile.id not in en_perfil,
             )
         )
 

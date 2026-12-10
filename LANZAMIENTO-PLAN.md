@@ -316,6 +316,15 @@ la Fase 1 agregue la de casillas. Los logs de producción están limpios.
 
 ---
 
+## Próximo: formularios por búsqueda, buscador de toda la base y desbloqueo gratis (10/12/2026)
+
+Pedido de Talency: formularios a medida por búsqueda con calificación por IA (reemplazan a los
+tests psicométricos, que quedan descartados), buscador del admin sobre los ~3.500 CVs con IA, y
+1 desbloqueo gratis por mes de los recomendados ocultos. Plan y decisiones pendientes:
+`docs/referencia/FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md`.
+
+---
+
 ## Después del lanzamiento: mejoras que salieron de revisar otros portales (20/11/2026)
 
 Investigación sobre Bumeran, Computrabajo, Indeed, Welcome to the Jungle, InfoJobs, el portal

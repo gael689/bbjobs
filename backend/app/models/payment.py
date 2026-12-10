@@ -20,7 +20,6 @@ class Plan(UUIDMixin, Base):
     max_active_job_postings: Mapped[int | None] = mapped_column(nullable=True)
     max_visible_applications_per_posting: Mapped[int | None] = mapped_column(nullable=True)
     
-    includes_psychometric_results: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     includes_observatory_full: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     included_featured_per_month: Mapped[int] = mapped_column(default=0, nullable=False)
     
