@@ -32,6 +32,8 @@ export default function EditorFormulario({ base, inicial, tituloBusqueda, onGuar
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
+  // Avisos del servidor (dato protegido o pregunta de personalidad), por id de pregunta guardada.
+  const [avisos, setAvisos] = useState<Record<string, string>>(() => avisosPorId(inicial));
   const conRespuestas = (inicial?.responses ?? 0) > 0;
   const originales = new Set(inicial?.questions.map(q => q.id) ?? []);
 
@@ -82,6 +84,7 @@ export default function EditorFormulario({ base, inicial, tituloBusqueda, onGuar
       };
       const r = await api.put<Formulario>(base, payload);
       setPreguntas(r.data.questions.map(q => ({ ...q, guide: q.guide ?? "" })));
+      setAvisos(avisosPorId(r.data));
       setOk(true);
       onGuardado(r.data);
     } catch (err) {
@@ -116,6 +119,11 @@ export default function EditorFormulario({ base, inicial, tituloBusqueda, onGuar
         const deOpcion = q.kind === "unica" || q.kind === "multiple";
         return (
           <div key={q.id ?? `nueva-${i}`} className="bg-white border border-[#DDE3EC] rounded-2xl p-4 space-y-3">
+            {q.id && avisos[q.id] && (
+              <p className="flex gap-1.5 text-xs text-[#8A5A3B] bg-[#F7EFE9] rounded-lg px-2 py-1.5">
+                <ExclamationTriangleIcon className="w-4 h-4 shrink-0" /> {avisos[q.id]}
+              </p>
+            )}
             <div className="flex items-center gap-2">
               <span className="text-xs font-extrabold text-[#1E8EA3]">Pregunta {i + 1}</span>
               <select
@@ -217,4 +225,13 @@ export default function EditorFormulario({ base, inicial, tituloBusqueda, onGuar
       </div>
     </form>
   );
+}
+
+function avisosPorId(f: Formulario | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const w of f?.warnings ?? []) {
+    const q = f?.questions[w.index];
+    if (q) out[q.id] = w.motivo;
+  }
+  return out;
 }

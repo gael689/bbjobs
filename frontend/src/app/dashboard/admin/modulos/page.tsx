@@ -37,6 +37,8 @@ const INTERRUPTORES: { clave: string; titulo: string; ayuda: string }[] = [
     ayuda: "Entiende frases como \"algo de administración part time en Punta Alta\" y propone los filtros. Apagado, el buscador funciona igual sin IA." },
   { clave: "asistente_ia_activo", titulo: "Asistentes con IA",
     ayuda: "Ayuda a las empresas a redactar la búsqueda (y avisa si piden algo discriminatorio) y sugiere a los postulantes habilidades según su CV. Apagado, las pantallas quedan como siempre." },
+  { clave: "formularios_ia_activa", titulo: "Calificar formularios con IA",
+    ayuda: "La IA marca si cada respuesta escrita de un formulario muestra lo que se busca, con la frase que lo respalda. Solo si la persona lo autorizó. Apagado, se ven las respuestas y el puntaje de las preguntas de opción." },
 ];
 
 const FUNCIONES: Record<string, string> = {
@@ -48,6 +50,7 @@ const FUNCIONES: Record<string, string> = {
   busqueda: "Buscador inteligente",
   redaccion: "Redactar búsquedas",
   habilidades: "Sugerir habilidades",
+  formularios: "Calificar formularios",
 };
 
 // Una búsqueda cuesta medio centavo: con 2 decimales todo el gasto real se leía "USD 0.00".

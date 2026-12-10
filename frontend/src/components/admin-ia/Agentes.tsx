@@ -53,6 +53,7 @@ const INTERRUPTORES: Record<string, string> = {
   ia_recomendaciones_activas: "IA de recomendados",
   asistente_ia_activo: "Asistentes con IA",
   busqueda_ia_activa: "Buscador inteligente",
+  formularios_ia_activa: "Calificar formularios",
 };
 
 const CONTROL: Record<Control["state"], { texto: string; cls: string }> = {

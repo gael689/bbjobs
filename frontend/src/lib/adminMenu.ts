@@ -71,7 +71,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { href: `${MAILS}/salud`, label: "Salud de los mails", icon: HeartIcon, desc: "Rebotes, quejas y dominios verificados.", exact: true },
       { href: IA, label: "Panorama de la IA", icon: BoltIcon, desc: "Estado, rendimiento y gasto de la IA.", exact: true },
       { href: `${IA}/actividad`, label: "Actividad y acciones", icon: ListBulletIcon, desc: "Qué hizo la IA y lanzarla a mano.", exact: true },
-      { href: `${IA}/agentes`, label: "Todos los agentes", icon: UserGroupIcon, desc: "Los 11 agentes de IA, qué hace cada uno y cuánto gasta.", exact: true },
+      { href: `${IA}/agentes`, label: "Todos los agentes", icon: UserGroupIcon, desc: "Los 12 agentes de IA, qué hace cada uno y cuánto gasta.", exact: true },
       { href: "/dashboard/admin/modulos", label: "Interruptores", icon: AdjustmentsHorizontalIcon, desc: "Prender y apagar mails, IA y Revisión de CV." },
     ],
   },

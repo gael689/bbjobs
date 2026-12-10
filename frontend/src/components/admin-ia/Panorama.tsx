@@ -45,6 +45,7 @@ const FUNCIONES: Record<string, string> = {
   redaccion: "Redactar búsquedas",
   campana_borrador: "Borradores de campaña",
   campana_audiencia: "Audiencias de campaña",
+  formularios: "Calificar formularios",
 };
 
 const pct = (a: number, b: number) => (b > 0 ? Math.round((100 * a) / b) : null);

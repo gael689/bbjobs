@@ -36,6 +36,8 @@ from app.models.forms import (
 )
 from app.models.job import Application, JobPosting
 from app.services import forms as svc
+from app.services.ai import formularios as formularios_ia
+from app.services.ai.formularios import revisar_preguntas
 
 router = APIRouter(dependencies=[Depends(require_new_modules)])
 
@@ -103,6 +105,8 @@ class FormOut(BaseModel):
     questions: list[QuestionOut]
     responses: int
     created_at: datetime
+    # Preguntas que piden un dato protegido o miden personalidad (aviso, no bloqueo).
+    warnings: list[dict] = Field(default_factory=list)
 
 
 class SuggestionOut(BaseModel):
@@ -212,6 +216,7 @@ async def _form_out(db: AsyncSession, form: JobForm) -> FormOut:
     return FormOut(
         id=form.id, job_id=form.job_id, title=form.title, instructions=form.instructions, status=form.status,
         token=form.token, responses=n, created_at=form.created_at,
+        warnings=revisar_preguntas([q.text for q in preguntas]),
         questions=[QuestionOut(id=q.id, position=q.position, kind=q.kind, text=q.text, required=q.required,
                                guide=q.guide, options=q.options, expected=q.expected) for q in preguntas],
     )
@@ -256,9 +261,26 @@ async def _guardar(db: AsyncSession, job: JobPosting, payload: FormIn, user: Use
         previa.options, previa.expected = q.options, q.expected
     for qid in set(existentes) - enviadas:
         await db.delete(existentes[qid])
+    await db.flush()
+    await _recalcular(db, form)
     await db.commit()
     await db.refresh(form)
     return await _form_out(db, form)
+
+
+async def _recalcular(db: AsyncSession, form: JobForm) -> None:
+    """Después de editar: el puntaje de opciones se recalcula (pudo cambiar lo esperado) y, si
+    cambiaron las preguntas escritas o sus guías, la IA vuelve a mirar las ya evaluadas."""
+    preguntas = await _preguntas(db, form.id)
+    rs = list((await db.execute(select(JobFormResponse).where(JobFormResponse.form_id == form.id))).scalars().all())
+    if rs:
+        sel: dict[uuid.UUID, dict[uuid.UUID, list[int]]] = {r.id: {} for r in rs}
+        for a in (await db.execute(select(JobFormAnswer).where(
+                JobFormAnswer.response_id.in_([r.id for r in rs])))).scalars().all():
+            sel[a.response_id][a.question_id] = a.selected or []
+        for r in rs:
+            r.choice_score = svc.puntaje_opciones(preguntas, sel[r.id])
+    await formularios_ia.reevaluar_si_cambio(db, form, preguntas)
 
 
 def _row(r: JobFormResponse, sugerencias: dict[uuid.UUID, str]) -> dict:

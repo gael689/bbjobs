@@ -32,6 +32,7 @@ export interface Formulario {
   questions: (Pregunta & { id: string; position: number })[];
   responses: number;
   created_at: string;
+  warnings?: { index: number; motivo: string }[];
 }
 
 export interface FilaRespuesta {
@@ -82,6 +83,7 @@ export const ESTADO_IA_LABEL: Record<string, string> = {
   oposicion: "Sin evaluar por IA (se opuso en su cuenta)",
   sin_preguntas: "Sin preguntas de texto",
   error: "La IA no pudo evaluarla",
+  revisar_a_mano: "Para leer a mano (texto raro para la IA)",
 };
 
 export const VEREDICTO_LABEL: Record<string, string> = {

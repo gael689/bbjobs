@@ -34,5 +34,7 @@ async def set_opt_out(db: AsyncSession, profile: CandidateProfile, opted_out: bo
         if profile.ai_opt_out_at is None:
             profile.ai_opt_out_at = datetime.now(timezone.utc)
         await purge_candidate_ai(db, profile.id)
+        from app.services.ai.formularios import purgar_candidato
+        await purgar_candidato(db, profile.id)
     else:
         profile.ai_opt_out_at = None

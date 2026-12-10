@@ -45,12 +45,13 @@ KIND_SKILLS = "habilidades"            # sugerencia de habilidades a un candidat
 KIND_JOB_DRAFT = "redaccion"           # borrador de una búsqueda para una empresa
 KIND_CAMPAIGN_DRAFT = "campana"        # borrador de campaña (mensual u otro)
 KIND_MANUAL = "manual"                 # algo que Talency lanzó desde el Centro de IA
+KIND_FORM = "formulario"               # respuestas escritas de un formulario calificadas
 # Derivados (no se guardan en esta tabla):
 KIND_SEARCH = "busqueda"
 KIND_NEW_FIT = "aviso_empresa"
 
 KINDS = [KIND_CV_READ, KIND_RECOMPUTE, KIND_SUMMARY, KIND_MODERATION, KIND_SKILLS, KIND_JOB_DRAFT,
-         KIND_CAMPAIGN_DRAFT, KIND_MANUAL, KIND_SEARCH, KIND_NEW_FIT]
+         KIND_CAMPAIGN_DRAFT, KIND_MANUAL, KIND_FORM, KIND_SEARCH, KIND_NEW_FIT]
 
 MAX_STR = 60
 MAX_LIST = 20

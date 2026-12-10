@@ -43,6 +43,10 @@ class SettingKey(str, enum.Enum):
     # Prospección automática (services/email/secuencia.py): las empresas nuevas entran solas a la
     # secuencia de 3 mails. Apagada = pausa: no entra nadie nuevo ni sale nada de la secuencia.
     prospeccion_automatica_activa = "prospeccion_automatica_activa"
+    # Calificador de formularios (FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md §2.3): la IA marca si
+    # cada respuesta escrita muestra lo que se busca. Apagado, se ven las respuestas y el puntaje
+    # de las preguntas de opción, sin IA.
+    formularios_ia_activa = "formularios_ia_activa"
 
 
 # Apagados por defecto: se publican recién cuando Talency lo decide.
@@ -57,6 +61,7 @@ SETTING_DEFAULTS: dict[SettingKey, bool] = {
     SettingKey.asistente_ia_activo: False,
     SettingKey.aviso_otros_procesos_activo: False,
     SettingKey.prospeccion_automatica_activa: False,
+    SettingKey.formularios_ia_activa: False,
 }
 
 # Interruptores de módulos en desarrollo: con la compuerta MODULOS_NUEVOS_ACTIVOS cerrada no
@@ -69,6 +74,7 @@ NEW_MODULE_SETTINGS: frozenset[SettingKey] = frozenset({
     SettingKey.busqueda_ia_activa,
     SettingKey.asistente_ia_activo,
     SettingKey.prospeccion_automatica_activa,
+    SettingKey.formularios_ia_activa,
 })
 
 
