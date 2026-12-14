@@ -96,6 +96,9 @@ class Experience(UUIDMixin, Base):
     # Rubro del puesto (services/rubros.py) y el título con que se calculó: si cambia, se recalcula.
     industry_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("industries.id", ondelete="SET NULL"), nullable=True)
     industry_from_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Título con el que ya se le preguntó a la IA el rubro (services/ai/rubros_ia.py): igual a
+    # `role_title` = no se vuelve a preguntar, haya o no devuelto un rubro.
+    industry_ai_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
 class EducationLevel(str, enum.Enum):
     secundario = "secundario"

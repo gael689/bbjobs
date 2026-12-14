@@ -227,6 +227,24 @@ async def forms_ai_tick():
         logger.error("forms_ai_tick_error", error=str(exc)[:300])
 
 
+async def rubros_ia_tick():
+    """Rubro con IA de los puestos que las reglas no ubican (si el interruptor está prendido)."""
+    from app.integrations.gemini_client import AIUnavailable, get_provider
+    from app.services.ai import rubros_ia
+    try:
+        async with async_session_maker() as db:
+            try:
+                provider = get_provider()
+            except AIUnavailable:
+                return
+            stats = await rubros_ia.tick(db, provider)
+            await db.commit()
+            if any(stats.values()):
+                logger.info("rubros_ia_tick", **stats)
+    except Exception as exc:
+        logger.error("rubros_ia_tick_error", error=str(exc)[:300])
+
+
 async def ai_index_tick():
     from app.services.ai.jobs import index_tick
     try:
@@ -365,6 +383,7 @@ def start_scheduler():
         scheduler.add_job(cv_review_housekeeping, "interval", hours=1, max_instances=1, coalesce=True)
         scheduler.add_job(forms_housekeeping, "interval", hours=24, max_instances=1, coalesce=True)
         scheduler.add_job(forms_ai_tick, "interval", minutes=5, max_instances=1, coalesce=True)
+        scheduler.add_job(rubros_ia_tick, "interval", minutes=10, max_instances=1, coalesce=True)
         # IA: indexación cada 10 min y barrido nocturno a las 03:00 de Argentina (06:00 UTC).
         scheduler.add_job(ai_index_tick, "interval", minutes=10, max_instances=1, coalesce=True)
         scheduler.add_job(ai_nightly, "cron", hour=6, minute=0, timezone="UTC", max_instances=1, coalesce=True)

@@ -172,6 +172,19 @@ AGENTES: tuple[Agente, ...] = (
               "postulación ni mandar mensajes. Usar la clave gratis: son datos de una persona.",
         features=("formularios",), interruptor="formularios_ia_activa",
     ),
+    Agente(
+        clave="clasificador_puestos", nombre="Clasificador de puestos", equipo="talency", tipo="ia",
+        modelo="generacion",
+        que_hace="Completa el rubro de los puestos de la experiencia de los candidatos que las reglas fijas "
+                 "no pudieron ubicar («Emprendedor», «Encargado de turno»…), para el filtro «Rubro» de "
+                 "Candidatos. Una sola vez por título, de a muchos títulos juntos.",
+        recibe="Solo títulos de puesto, sueltos y sin repetir: ni nombre, ni empresa, ni CV, ni datos del "
+               "candidato.",
+        devuelve="Por título, un rubro de la lista del portal o «ninguno».",
+        nunca="Ver quién tiene ese puesto. Inventar rubros: lo que no esté en la lista queda sin rubro. "
+              "Cambiar el rubro que las reglas ya pusieron.",
+        features=("rubro_puestos",), interruptor="rubros_ia_activa",
+    ),
 )
 
 POR_CLAVE = {a.clave: a for a in AGENTES}
@@ -221,6 +234,11 @@ CODIGO: dict[str, str] = {
                                "la IA queda para leer a mano. Después: si la frase citada no está en la "
                                "respuesta, el «cumple» se baja; el puntaje lo calcula el código. Una "
                                "respuesta no se vuelve a evaluar salvo que cambien las preguntas.",
+    "clasificador_puestos": "Primero clasifican las reglas fijas (gratis): la IA solo ve los títulos que ellas no "
+                            "ubicaron, sin repetir, tachados de teléfonos y mails, de a 40 por llamada. Si "
+                            "devuelve un rubro que no está en la lista, el puesto queda sin rubro. El mismo "
+                            "título no se vuelve a preguntar. Va por la clave gratis y, sin cuota, por la paga "
+                            "(centavos por mes), siempre dentro del tope diario de gasto.",
 }
 
 # Tokens típicos de un uso (entrada, salida), para estimar el costo antes de tener datos reales.
@@ -239,6 +257,7 @@ TOKENS_TIPICOS: dict[str, tuple[int, int]] = {
     "redactor_campanas": (400, 500),
     "audiencias": (300, 40),
     "calificador_formularios": (1300, 300),
+    "clasificador_puestos": (900, 350),     # por llamada de 40 títulos
 }
 
 # Una búsqueda típica (mediana medida el 04/10/2026: 62 postulantes, ~20 búsquedas por mes).

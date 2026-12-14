@@ -5,7 +5,11 @@
  *  versión nueva alcanza con cambiar `VERSION_ACTUAL` y los textos de `NOVEDADES`: la clave del
  *  "ya lo vio" lleva la versión, así que el cartel vuelve a salir una vez para todos. */
 
-export const VERSION_ACTUAL = "3.0";
+export const VERSION_ACTUAL = "3.1";
+
+/** Versión del cartel de cada rol: el postulante no tiene novedades en la 3.1, así que conserva la
+ *  3.0 (ya la vio) y no se le repite el mismo texto. */
+const VERSION_POR_ROL = { candidate: "3.0", company: "3.1", admin: "3.1" } as const;
 
 export type RolNovedades = "candidate" | "company" | "admin";
 
@@ -45,50 +49,50 @@ export const NOVEDADES: Record<RolNovedades, { bajada: string; items: Novedad[];
     items: [
       {
         icono: "ia",
-        titulo: "Candidatos recomendados",
-        texto: "En «Recomendados» te mostramos los postulantes y perfiles que mejor encajan con cada búsqueda, con el porqué de cada uno. Siempre decidís vos.",
+        titulo: "Nuevo: formularios por búsqueda",
+        texto: "Armá preguntas a medida para cada búsqueda, compartí el link y mirá las respuestas ordenadas, con ayuda opcional de la IA. Entrá a «Formularios»: ahí hay un tutorial de 2 minutos.",
       },
       {
-        icono: "mail",
-        titulo: "Avisos por mail",
-        texto: "Te avisamos por mail de los postulantes nuevos y de cada novedad de tus búsquedas. Elegís qué recibir desde Perfil de empresa.",
-      },
-      {
-        icono: "compartir",
-        titulo: "Tus avisos se comparten por WhatsApp",
-        texto: "Cada aviso tiene el botón «Compartir por WhatsApp», con el puesto, tu empresa y el link. Pasalo a tus grupos.",
-      },
-    ],
-    boton: { texto: "Ver recomendados", href: "/dashboard/company/recomendados" },
-  },
-  admin: {
-    bajada: "Se abren los módulos nuevos de BBJobs.",
-    items: [
-      {
-        icono: "revision",
-        titulo: "Revisión de CV a la venta",
-        texto: "Los postulantes la compran con Mercado Pago. Te llega el aviso y la seguís desde «Revisiones de CV»: en curso y entregada.",
+        icono: "gratis",
+        titulo: "1 desbloqueo gratis por mes",
+        texto: "De los perfiles que la IA te recomienda y que todavía no se postularon, podés desbloquear uno por mes sin costo.",
       },
       {
         icono: "ia",
-        titulo: "Centro de IA",
-        texto: "Recomendados por búsqueda con su porqué, el gasto del día y el estado de cada agente.",
-      },
-      {
-        icono: "mail",
-        titulo: "Mails",
-        texto: "Lo enviado, las respuestas que llegan y la salud de la cuenta, en «Mails». Los avisos salen solos y respetan las preferencias de cada persona.",
+        titulo: "Candidatos recomendados",
+        texto: "En «Recomendados» te mostramos los postulantes y perfiles que mejor encajan con cada búsqueda, con el porqué de cada uno. Siempre decidís vos.",
       },
     ],
-    boton: { texto: "Ir a Revisiones de CV", href: "/dashboard/admin/revisiones-cv" },
+    boton: { texto: "Probar los formularios", href: "/dashboard/company/formularios" },
+  },
+  admin: {
+    bajada: "Más herramientas para buscar y elegir candidatos.",
+    items: [
+      {
+        icono: "buscar",
+        titulo: "Buscá con IA",
+        texto: "Describí a quién buscás y la IA ordena toda la base, se haya postulado o no. En Candidatos ahora también se busca dentro del texto de los CV, por rubro y por profesión.",
+      },
+      {
+        icono: "filtros",
+        titulo: "Filtros, exportar e invitar",
+        texto: "Filtrá por «se postuló a algo parecido» y por CV actualizado, exportá los resultados a CSV e invitá a postularse por WhatsApp o mail, siempre a mano.",
+      },
+      {
+        icono: "ia",
+        titulo: "Formularios por búsqueda",
+        texto: "Reemplazan a los Google Forms: link abierto, respuestas ordenadas, puntaje y calificación con IA de las respuestas escritas. Las evaluaciones psicométricas se retiraron.",
+      },
+    ],
+    boton: { texto: "Probar Buscá con IA", href: "/dashboard/admin/buscar-con-ia" },
   },
 };
 
 /** Pasado este día el cartel deja de abrirse solo (la marca de versión sigue abriéndolo a mano). */
-export const NOVEDADES_VENCE = new Date("2027-01-10T03:00:00Z");
+export const NOVEDADES_VENCE = new Date("2027-01-31T03:00:00Z");
 
 export function claveNovedades(rol: RolNovedades, userId: string): string {
-  return `bbjobs:novedades:v${VERSION_ACTUAL}:${rol}:${userId}`;
+  return `bbjobs:novedades:v${VERSION_POR_ROL[rol]}:${rol}:${userId}`;
 }
 
 /** Evento para abrir el cartel desde la marca de versión de la barra lateral. */

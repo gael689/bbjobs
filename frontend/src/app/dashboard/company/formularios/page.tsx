@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import PanelFormulario from "@/components/formularios/PanelFormulario";
+import TutorialFormularios from "@/components/dashboard/TutorialFormularios";
 import type { JobPosting } from "../types";
 
 // `useSearchParams` necesita un <Suspense> alrededor (Next 16).
@@ -34,6 +35,7 @@ function Formularios() {
         Armá preguntas para los postulantes de una búsqueda, compartí el link y mirá las respuestas
         ordenadas. Reemplaza al formulario de Google.
       </p>
+      <TutorialFormularios conBusquedas={(jobs?.length ?? 0) > 0} />
       {jobs == null ? (
         <p className="text-sm text-[#64748B]">Cargando…</p>
       ) : jobs.length === 0 ? (

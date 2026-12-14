@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { EnvelopeIcon, MagnifyingGlassIcon, PhoneIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, EnvelopeIcon, MagnifyingGlassIcon, PaperAirplaneIcon, PhoneIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import InvitarAPostularseModal from "@/components/dashboard/InvitarAPostularseModal";
+import { csvDeFilas, descargarBlob } from "@/lib/descargas";
 import { api } from "@/lib/api";
 import { mensajeDeError } from "@/lib/apiError";
 import { ETIQUETA_EN_DESARROLLO } from "@/lib/modulos";
@@ -50,6 +52,7 @@ export default function BuscarConIaPage() {
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState<"buscar" | "evaluar" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [invitar, setInvitar] = useState<Resultado | null>(null);
 
   async function buscar(e: React.FormEvent) {
     e.preventDefault();
@@ -76,6 +79,17 @@ export default function BuscarConIaPage() {
     } finally {
       setCargando(null);
     }
+  }
+
+  function exportar() {
+    if (!datos) return;
+    const filas: unknown[][] = [["Nombre", "Mail", "Teléfono", "Parecido (%)", "Puntaje IA", "Estado de la IA"]];
+    for (const r of datos.results) {
+      const ev = r.evaluation;
+      filas.push([r.name, r.email ?? "", r.phone ?? "", Math.round(r.similarity * 100),
+        ev?.status === "done" && ev.score != null ? ev.score : "", ev ? (ESTADO[ev.status] ?? ev.status) : "Sin evaluar por IA"]);
+    }
+    descargarBlob(csvDeFilas(filas), "buscar-con-ia.csv");
   }
 
   const texto = (id: string) => datos?.requirements.find(r => r.id === id)?.texto ?? id;
@@ -130,11 +144,17 @@ export default function BuscarConIaPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <p className="text-sm text-[#1C2230]"><strong>{datos.results.length}</strong> perfiles por parecido</p>
             {datos.results.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+              <button onClick={exportar}
+                className="inline-flex items-center gap-2 text-sm font-bold text-[#64748B] border border-[#DDE3EC] rounded-xl px-4 py-2 hover:bg-[#FAFBFD]">
+                <ArrowDownTrayIcon className="w-4 h-4" /> Exportar CSV
+              </button>
               <button onClick={evaluar} disabled={cargando !== null}
                 className="inline-flex items-center gap-2 text-sm font-bold text-[#187B8E] border border-[#9ED4DF] bg-[#E6F4F7] rounded-xl px-4 py-2 hover:bg-white disabled:opacity-60">
                 <SparklesIcon className="w-4 h-4" />
                 {cargando === "evaluar" ? "Evaluando…" : `Evaluar con IA los ${Math.min(MAX_EVALUAR, datos.results.length)} primeros`}
               </button>
+              </div>
             )}
           </div>
 
@@ -156,7 +176,7 @@ export default function BuscarConIaPage() {
                   )}
                 </summary>
                 {(r.email || r.phone) && (
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-[#1C2230]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-[#1C2230]">
                     {r.email && (
                       <a href={`mailto:${r.email}`} className="inline-flex items-center gap-1 hover:text-[#187B8E] break-all">
                         <EnvelopeIcon className="w-4 h-4 shrink-0" /> {r.email}
@@ -169,6 +189,10 @@ export default function BuscarConIaPage() {
                     )}
                   </div>
                 )}
+                <button type="button" onClick={() => setInvitar(r)}
+                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#187B8E] hover:underline">
+                  <PaperAirplaneIcon className="w-3.5 h-3.5" /> Invitar a postularse
+                </button>
                 {r.evaluation?.status === "done" && (
                   <ul className="mt-3 space-y-1.5 text-sm">
                     {r.evaluation.req_evals.map(e => (
@@ -188,6 +212,10 @@ export default function BuscarConIaPage() {
             Es una ayuda para ordenar: la IA no descarta a nadie ni le escribe a nadie. Edad, género y otros datos protegidos no se usan.
           </p>
         </>
+      )}
+      {invitar && (
+        <InvitarAPostularseModal candidateId={invitar.candidate_id} nombre={invitar.name || "esta persona"}
+          onClose={() => setInvitar(null)} />
       )}
     </div>
   );

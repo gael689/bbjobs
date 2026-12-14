@@ -659,7 +659,8 @@ async def test_agents_tab_shows_each_agent_with_its_work_and_instructions(maker,
     d = r.json()
     agents = {a["key"]: a for a in d["agents"]}
     assert {"lector_cv", "requisitos", "evaluador", "revisor", "resumidor", "moderador", "redactor_busquedas",
-            "habilidades", "buscador", "redactor_campanas", "audiencias", "calificador_formularios"} == set(agents)
+            "habilidades", "buscador", "redactor_campanas", "audiencias", "calificador_formularios",
+            "clasificador_puestos"} == set(agents)
     ev, rev = agents["evaluador"], agents["revisor"]
     assert ev["stats"]["calls"] >= 2 and ev["stats"]["spend_usd"] > 0     # "rerank" + "evaluador" de _ready_world
     assert rev["stats"]["calls"] >= 1 and rev["model"] == settings.GEMINI_REVIEW_MODEL

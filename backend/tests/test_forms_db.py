@@ -317,6 +317,18 @@ async def test_csv_y_borrado(maker, client):
     assert (await client.get(f"/api/v1/me/company/jobs/{w['ja'].id}/form/responses")).json() == []
 
 
+async def test_csv_no_deja_formulas_de_excel(maker, client):
+    w = await _world(maker)
+    form = await _crear(client, w)
+    await _enviar(client, form, _respuesta(form, email="x@mail.com", name='=HYPERLINK("http://malo.com","click")'))
+    _como(client, w["ua"])
+    r = await client.get(f"/api/v1/me/company/jobs/{w['ja'].id}/form/responses.csv")
+    assert r.status_code == 200
+    celdas = [c for fila in __import__("csv").reader(r.text.lstrip("\ufeff").splitlines()) for c in fila]
+    assert not any(c.startswith("=") for c in celdas)
+    assert any(c.startswith("'=HYPERLINK") for c in celdas)
+
+
 async def test_se_borran_las_viejas_sin_cuenta(maker, client):
     w = await _world(maker)
     form = await _crear(client, w)

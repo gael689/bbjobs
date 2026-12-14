@@ -247,8 +247,16 @@ Todo en la rama `feat/formularios-buscador-talency` (sin push ni merge a `main`)
   `d4f6b8c0e2a5`) llenado por `cv_search_tick` cada 10 min, sin compuerta (no usa IA); busca en el
   CV y marca "Encontrado en el CV". Rubro por postulaciones **y** por el título de cada puesto
   (`services/rubros.py`, reglas fijas, migración `e5a7c9d1f3b6`). Los sinónimos de profesión ya
-  estaban en `job_search.SYNONYM_GROUPS`. Falta (opcional): IA para los títulos que las reglas no
-  clasifican.
+  estaban en `job_search.SYNONYM_GROUPS`. **IA para los títulos que las reglas no clasifican (14/12/2026):** agente
+  `clasificador_puestos` (`services/ai/rubros_ia.py`, interruptor `rubros_ia_activa` detrás de la
+  compuerta, tarea `rubros_ia_tick` cada 10 min, migración `a9c1e3f5b7d0` con
+  `experiences.industry_ai_title`). Manda **solo el título** del puesto (sin repetir, tachado de
+  mails/teléfonos, 40 por llamada, máx. 3 llamadas por vuelta); la respuesta se valida contra los
+  slugs activos de `industries` (lo demás, o «ninguno», = sin rubro) y nunca pisa un rubro de las
+  reglas. Un título ya preguntado no se repite. Va por la clave gratis (`rubro_puestos` en
+  `GEMINI_FREE_FEATURES`, que no es «solo gratis»): sin cuota cae a la paga, que cuesta centavos por
+  mes y respeta el tope diario. **Si Railway define `GEMINI_FREE_FEATURES` a mano, hay que sumarle
+  `rubro_puestos`** (si no, va siempre por la paga).
 - **Paso 3 — formularios** (`be07344` backend, `298a319` frontend): migración `f6b8d0e2a4c7`;
   editor, respuestas, CSV, link público `/formulario/<token>` (noindex), asociación por sesión o
   mail, sugerencia por nombre confirmada por una persona, retención de 12 meses sin cuenta.
@@ -276,4 +284,4 @@ Todo en la rama `feat/formularios-buscador-talency` (sin push ni merge a `main`)
   Requisitos y Evaluador.
 
 Migraciones nuevas en la rama (en orden): `c3e5a7b9d1f4`, `d4f6b8c0e2a5`, `e5a7c9d1f3b6`,
-`f6b8d0e2a4c7`, `a7c9e1f3b5d8`, `b8d0f2a4c6e9`.
+`f6b8d0e2a4c7`, `a7c9e1f3b5d8`, `b8d0f2a4c6e9`, `a9c1e3f5b7d0` (marca de IA por puesto).

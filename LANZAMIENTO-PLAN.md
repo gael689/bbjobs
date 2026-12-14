@@ -323,7 +323,9 @@ tests psicométricos, que quedan descartados), buscador del admin sobre los ~3.5
 1 desbloqueo gratis por mes de los recomendados ocultos. Plan y decisiones pendientes:
 `docs/referencia/FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md`.
 
-Está en la rama `feat/formularios-buscador-talency` (no en `main`) y suma **6 migraciones más**
+**Actualización 15/12/2026:** los interruptores de formularios con IA, «Buscá con IA» y rubros con IA nacen **prendidos** (siguen detrás de `MODULOS_NUEVOS_ACTIVOS`); la política de privacidad V3 tiene la sección 17 de formularios; cartel de novedades 3.1; PDF para Eugenia en `docs/eugenia/NOVEDADES-FORMULARIOS-BUSCADOR-EUGENIA.pdf`.
+
+Está en la rama `feat/formularios-buscador-talency` (no en `main`) y suma **7 migraciones más** (la última, `a9c1e3f5b7d0`, es del clasificador de puestos)
 (lista en §9 del plan). Antes de deployarla:
 - [ ] Mirar en producción (solo lectura) que `test_submissions` esté vacía: la migración
       `c3e5a7b9d1f4` se frena si tiene filas.

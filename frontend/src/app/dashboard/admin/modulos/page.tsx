@@ -41,6 +41,8 @@ const INTERRUPTORES: { clave: string; titulo: string; ayuda: string }[] = [
     ayuda: "Describís a quién buscás y la IA ordena toda la base. Evaluar con IA los 20 primeros se hace a mano, con el tope de gasto del día. Apagado, queda el buscador de Candidatos, que ya busca en los CV." },
   { clave: "formularios_ia_activa", titulo: "Calificar formularios con IA",
     ayuda: "La IA marca si cada respuesta escrita de un formulario muestra lo que se busca, con la frase que lo respalda. Solo si la persona lo autorizó. Apagado, se ven las respuestas y el puntaje de las preguntas de opción." },
+  { clave: "rubros_ia_activa", titulo: "Rubro de los puestos con IA",
+    ayuda: "Completa el rubro de los puestos de los candidatos que las reglas fijas no reconocen, para el filtro «Rubro» de Candidatos. A la IA solo le llega el título del puesto, sin repetir. Apagado, esos puestos quedan sin rubro." },
 ];
 
 const FUNCIONES: Record<string, string> = {
@@ -53,6 +55,7 @@ const FUNCIONES: Record<string, string> = {
   redaccion: "Redactar búsquedas",
   habilidades: "Sugerir habilidades",
   formularios: "Calificar formularios",
+  rubro_puestos: "Rubro de los puestos",
 };
 
 // Una búsqueda cuesta medio centavo: con 2 decimales todo el gasto real se leía "USD 0.00".

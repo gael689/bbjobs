@@ -4,8 +4,11 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { abrirCv } from "@/lib/cv";
 import {
-  DocumentTextIcon, FunnelIcon, UserCircleIcon,
+  ArrowDownTrayIcon, DocumentTextIcon, FunnelIcon, PaperAirplaneIcon, UserCircleIcon,
 } from "@heroicons/react/24/outline";
+import InvitarAPostularseModal from "@/components/dashboard/InvitarAPostularseModal";
+import { mensajeDeError } from "@/lib/apiError";
+import { descargarBlob } from "@/lib/descargas";
 import ProfileCompletionRing from "@/components/ui/ProfileCompletionRing";
 import Paginacion from "@/components/ui/Paginacion";
 import CandidateProfileModal from "@/components/dashboard/CandidateProfileModal";
@@ -37,12 +40,17 @@ function buildParams(f: CandidateFilters): Record<string, ValorFiltro> {
     has_cv: f.has_cv ? f.has_cv === "true" : undefined,
     education_level: f.education_level || undefined,
     industry_id: f.industry_id || undefined,
+    similar_to_job_id: f.similar_to_job_id || undefined,
+    cv_updated_within_months: f.cv_updated_within_months || undefined,
   };
 }
 
 export default function AdminCandidatosPage() {
   const [zones, setZones] = useState<Zone[]>([]);
   const [rubros, setRubros] = useState<Zone[]>([]);
+  const [busquedas, setBusquedas] = useState<{ id: string; title: string }[]>([]);
+  const [invitar, setInvitar] = useState<Candidate | null>(null);
+  const [errorExport, setErrorExport] = useState<string | null>(null);
   // Dos estados y no uno: `filters` es lo que hay tipeado en el formulario y `aplicados` es
   // lo que se está pidiendo. Sin esa separación, cada tecla en el buscador dispararía un
   // pedido — la pantalla filtra al apretar "Filtrar", no al tipear.
@@ -62,6 +70,7 @@ export default function AdminCandidatosPage() {
   useEffect(() => {
     api.get("/catalogs/zones").then(r => setZones(r.data)).catch(() => {});
     api.get("/catalogs/industries").then(r => setRubros(r.data)).catch(() => {});
+    api.get("/admin/jobs", { params: { page_size: 100 } }).then(r => setBusquedas(r.data.items)).catch(() => {});
   }, []);
 
   function applyFilters(e: React.FormEvent) {
@@ -72,6 +81,16 @@ export default function AdminCandidatosPage() {
   function clearFilters() {
     setFilters(EMPTY_CANDIDATE_FILTERS);
     setAplicados(EMPTY_CANDIDATE_FILTERS);
+  }
+
+  async function exportar() {
+    setErrorExport(null);
+    try {
+      const r = await api.get("/admin/candidates/export", { params: buildParams(aplicados), responseType: "blob" });
+      descargarBlob(r.data as Blob, "candidatos.csv");
+    } catch (err) {
+      setErrorExport(mensajeDeError(err, "No se pudo exportar."));
+    }
   }
 
   const hasActiveFilters = Object.entries(filters).some(([k, v]) => v !== EMPTY_CANDIDATE_FILTERS[k as keyof CandidateFilters]);
@@ -206,6 +225,25 @@ export default function AdminCandidatosPage() {
             <option value="true">Con CV</option>
             <option value="false">Sin CV</option>
           </select>
+          <select
+            value={filters.similar_to_job_id}
+            onChange={e => setFilters(f => ({ ...f, similar_to_job_id: e.target.value }))}
+            title="Se postuló a esa búsqueda o a otra del mismo rubro"
+            className="col-span-2 border border-[#DDE3EC] rounded-lg px-2.5 py-1.5 text-xs text-[#1C2230] bg-white focus:outline-none focus:border-[#1E8EA3]"
+          >
+            <option value="">Se postuló a algo parecido a… (todas)</option>
+            {busquedas.map(b => <option key={b.id} value={b.id}>{b.title}</option>)}
+          </select>
+          <select
+            value={filters.cv_updated_within_months}
+            onChange={e => setFilters(f => ({ ...f, cv_updated_within_months: e.target.value }))}
+            className="border border-[#DDE3EC] rounded-lg px-2.5 py-1.5 text-xs text-[#1C2230] bg-white focus:outline-none focus:border-[#1E8EA3]"
+          >
+            <option value="">CV actualizado (cualquier fecha)</option>
+            <option value="3">Hace menos de 3 meses</option>
+            <option value="6">Hace menos de 6 meses</option>
+            <option value="12">Hace menos de 12 meses</option>
+          </select>
           <label className="flex items-center gap-1.5 text-xs text-[#64748B] cursor-pointer">
             <input
               type="checkbox"
@@ -225,7 +263,13 @@ export default function AdminCandidatosPage() {
               Limpiar
             </button>
           )}
+          <button type="button" onClick={exportar}
+            title="Descarga un CSV con los candidatos de este filtro (hasta 5.000)"
+            className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-[#187B8E] border border-[#9ED4DF] bg-[#E6F4F7] rounded-lg px-3 py-1.5 hover:bg-white transition-colors">
+            <ArrowDownTrayIcon className="w-3.5 h-3.5" /> Exportar CSV
+          </button>
         </div>
+        {errorExport && <p className="text-xs text-red-600 mt-2">{errorExport}</p>}
       </form>
 
       <div className="bg-white border border-[#DDE3EC] rounded-2xl overflow-hidden shadow-sm divide-y divide-[#DDE3EC]/60">
@@ -274,6 +318,14 @@ export default function AdminCandidatosPage() {
                   message={`Hola ${c.first_name}, te escribo de BBJobs.`}
                 />
                 <button
+                  type="button"
+                  onClick={() => setInvitar(c)}
+                  className="text-xs font-bold text-[#64748B] hover:text-[#187B8E] flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#E6F4F7] transition-colors"
+                >
+                  <PaperAirplaneIcon className="w-3.5 h-3.5" />
+                  Invitar
+                </button>
+                <button
                   onClick={() => { setProfileUserId(c.user_id); openProfile(c.id); }}
                   className="text-xs font-bold text-[#1E8EA3] hover:text-[#187B8E] flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#E6F4F7] transition-colors"
                 >
@@ -304,6 +356,11 @@ export default function AdminCandidatosPage() {
           etiqueta="candidatos"
           onCambiar={irAPagina}
         />
+      )}
+
+      {invitar && (
+        <InvitarAPostularseModal candidateId={invitar.id} nombre={`${invitar.first_name} ${invitar.last_name}`}
+          onClose={() => setInvitar(null)} />
       )}
 
       <CandidateProfileModal

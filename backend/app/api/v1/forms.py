@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db, require_role, require_verified_company
 from app.api.v1.contact import usuario_opcional
+from app.core.csv_seguro import celda_csv
 from app.core.features import require_new_modules
 from app.core.limiter import limiter
 from app.models.candidate import CandidateProfile
@@ -361,8 +362,8 @@ async def _csv(db: AsyncSession, job: JobPosting) -> Response:
     por = {(a.response_id, a.question_id): a for a in answers}
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Nombre", "Mail", "WhatsApp", "Enviado", "Puntaje opciones", "Puntaje IA"]
-               + [q.text for q in preguntas])
+    w.writerow([celda_csv(c) for c in ["Nombre", "Mail", "WhatsApp", "Enviado", "Puntaje opciones", "Puntaje IA"]
+                + [q.text for q in preguntas]])
     for r in rs:
         fila = [r.name, r.email, r.whatsapp or "", r.submitted_at.strftime("%d/%m/%Y %H:%M"),
                 "" if r.choice_score is None else r.choice_score, "" if r.ai_score is None else r.ai_score]
@@ -374,7 +375,7 @@ async def _csv(db: AsyncSession, job: JobPosting) -> Response:
                 fila.append(" | ".join(q.options[i] for i in a.selected if 0 <= i < len(q.options)))
             else:
                 fila.append(a.text or "")
-        w.writerow(fila)
+        w.writerow([celda_csv(c) for c in fila])
     # BOM para que Excel abra bien las tildes.
     return Response(content="﻿" + buf.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="respuestas-{job.id}.csv"'})

@@ -43,8 +43,8 @@ export function CintaNovedades() {
         </span>
       </div>
       {/* Dos tramos iguales que se corren la mitad del ancho: el segundo ocupa el lugar del
-          primero y el corte no se ve. Con "reducir movimiento" queda quieta y se puede deslizar. */}
-      <div className="cinta-novedades flex w-max pl-28 motion-reduce:w-auto motion-reduce:overflow-x-auto">
+          primero y el corte no se ve. Corre sola siempre; con "reducir movimiento" va más lenta. */}
+      <div className="cinta-novedades flex w-max pl-28">
         <TramoCinta />
         <TramoCinta oculto />
       </div>

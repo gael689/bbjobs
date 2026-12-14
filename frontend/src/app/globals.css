@@ -194,4 +194,6 @@ body {
 @keyframes cinta-novedades { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .cinta-novedades { animation: cinta-novedades 45s linear infinite; }
 .cinta-novedades:hover { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .cinta-novedades { animation: none; } }
+/* Con "reducir movimiento" (macOS/iOS) sigue corriendo, pero más lento y con pausa al pasar el
+   mouse o tocar: antes quedaba quieta y parecía una página que había que arrastrar. */
+@media (prefers-reduced-motion: reduce) { .cinta-novedades { animation-duration: 120s; } }

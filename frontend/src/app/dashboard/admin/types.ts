@@ -56,11 +56,14 @@ export interface CandidateFilters {
   has_cv: "" | "true" | "false";
   education_level: string;
   industry_id: string;
+  similar_to_job_id: string;
+  cv_updated_within_months: string;
 }
 
 export const EMPTY_CANDIDATE_FILTERS: CandidateFilters = {
   q: "", age_min: "", age_max: "", gender: "", has_own_transport: "", availability: "",
   immediate_availability: false, zone_id: "", has_cv: "", education_level: "", industry_id: "",
+  similar_to_job_id: "", cv_updated_within_months: "",
 };
 
 export const CANDIDATE_GENDER_LABEL: Record<CandidateGender, string> = {

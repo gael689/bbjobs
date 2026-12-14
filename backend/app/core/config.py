@@ -152,7 +152,7 @@ class Settings(BaseSettings):
     # Si la gratis se queda sin cuota, esas tareas pasan a la paga; las de
     # `GEMINI_FREE_ONLY_FEATURES` nunca: sin la gratis, se hacen sin IA.
     GEMINI_FREE_API_KEY: str = ""
-    GEMINI_FREE_FEATURES: str = "requisitos,redaccion,busqueda,campana_borrador,campana_audiencia"
+    GEMINI_FREE_FEATURES: str = "requisitos,redaccion,busqueda,campana_borrador,campana_audiencia,rubro_puestos"
     GEMINI_FREE_ONLY_FEATURES: str = "busqueda"
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     # Reproducibilidad del rerank (auditoría R17): misma semilla y pensamiento mínimo.
