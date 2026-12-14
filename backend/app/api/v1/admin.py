@@ -1,7 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+import csv
+import io
+from dataclasses import dataclass
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func, desc
+from sqlalchemy import func, desc, or_
 from typing import List, Optional
 from datetime import datetime, timezone, timedelta
 import uuid
@@ -9,8 +14,8 @@ import uuid
 from app.api.deps import get_db, require_role
 from app.models.core import User, UserRole, AdminProfile
 from app.models.company import CompanyProfile, VerificationStatus
-from app.models.candidate import CandidateProfile, Education, Gender, Availability
-from app.models.catalogs import Industry
+from app.models.candidate import CandidateProfile, Education, Experience, Gender, Availability
+from app.models.catalogs import Industry, Zone
 from app.models.job import JobPosting, Application, JobPostingStatus, JobModerationStatus
 from app.models.alerts import AuditLog
 from app.models.contact import ContactMessage
@@ -26,10 +31,11 @@ from app.services.applicant_stats import (
 )
 from app.services.job_features import end_active_feature_for_job
 from app.services import indexing
-from app.core.urls import job_public_path
+from app.core.urls import job_public_path, job_public_url
 from app.services.job_status import can_admin_reopen
 from app.services.settings import get_all_settings, get_setting, set_setting
 from app.models.settings import NEW_MODULE_SETTINGS, SettingKey
+from app.core.csv_seguro import celda_csv
 from app.core.features import new_modules_enabled, require_new_modules
 from app.integrations.clerk_client import create_clerk_user
 from app.integrations.cloudinary_client import signed_document_url
@@ -113,6 +119,8 @@ class CandidateAdminResponse(BaseModel):
     immediate_availability: Optional[bool] = None
     highest_education_level: Optional[str] = None
     completion_percent: int = 0
+    # La búsqueda de texto lo encontró sólo dentro del PDF del CV (no en el perfil).
+    found_in_cv: bool = False
 
     class Config:
         from_attributes = True
@@ -535,11 +543,25 @@ async def takedown_job(
     return {"status": "ok", "job_id": job_id}
 
 
-@router.get("/admin/candidates", response_model=Paginated[CandidateAdminResponse])
-async def list_candidates(
-    q: Optional[str] = Query(None, max_length=200, description="Nombre, apellido, puesto, empresa, estudios o habilidades"),
-    page: int = PageQuery,
-    page_size: int = PageSizeQuery,
+@dataclass
+class FiltrosCandidatos:
+    q: Optional[str] = None
+    age_min: Optional[int] = None
+    age_max: Optional[int] = None
+    gender: Optional[Gender] = None
+    has_own_transport: Optional[bool] = None
+    availability: Optional[Availability] = None
+    immediate_availability: Optional[bool] = None
+    zone_id: Optional[uuid.UUID] = None
+    has_cv: Optional[bool] = None
+    education_level: Optional[str] = None
+    industry_id: Optional[uuid.UUID] = None
+    similar_to_job_id: Optional[uuid.UUID] = None
+    cv_updated_within_months: Optional[int] = None
+
+
+def filtros_candidatos(
+    q: Optional[str] = Query(None, max_length=200, description="Nombre, apellido, puesto, empresa, estudios, habilidades o texto del CV"),
     age_min: Optional[int] = Query(None, ge=0),
     age_max: Optional[int] = Query(None, ge=0),
     gender: Optional[Gender] = Query(None),
@@ -549,31 +571,162 @@ async def list_candidates(
     zone_id: Optional[uuid.UUID] = Query(None),
     has_cv: Optional[bool] = Query(None),
     education_level: Optional[str] = Query(None, description="Título alcanzado (derivado de educations)"),
-    _: User = Depends(require_role([UserRole.admin])),
-    db: AsyncSession = Depends(get_db),
-):
+    industry_id: Optional[uuid.UUID] = Query(None, description="Rubro: de alguna búsqueda a la que se postuló o de alguno de sus puestos"),
+    similar_to_job_id: Optional[uuid.UUID] = Query(None, description="Se postuló a esa búsqueda o a otra de su mismo rubro"),
+    cv_updated_within_months: Optional[int] = Query(None, ge=1, le=120, description="Subió o actualizó el CV en los últimos N meses"),
+) -> FiltrosCandidatos:
+    return FiltrosCandidatos(
+        q=q, age_min=age_min, age_max=age_max, gender=gender, has_own_transport=has_own_transport,
+        availability=availability, immediate_availability=immediate_availability, zone_id=zone_id,
+        has_cv=has_cv, education_level=education_level, industry_id=industry_id,
+        similar_to_job_id=similar_to_job_id, cv_updated_within_months=cv_updated_within_months,
+    )
+
+
+def _consulta_candidatos(f: FiltrosCandidatos):
+    """Los filtros del listado de candidatos, compartidos con la exportación. Todos menos el
+    título alcanzado (`education_level`), que no es una columna y se aplica después."""
     query = select(CandidateProfile).where(CandidateProfile.deleted_at.is_(None))
     # Mismo buscador que los postulantes (sin tildes, nombre y apellido juntos, puesto,
     # empresa, estudios, habilidades), sin el parecido por tipeo: sobre toda la base no hay una
-    # búsqueda que acote contra qué medir si la palabra "existe".
-    for condicion in condiciones_texto(q):
+    # búsqueda que acote contra qué medir si la palabra "existe". Para el admin suma el texto del
+    # PDF del CV (`candidate_cv_search`): lo que Eugenia no encontraba entre los 3.500.
+    for condicion in condiciones_texto(f.q, en_cv=True):
         query = query.where(condicion)
-    if gender is not None:
-        query = query.where(CandidateProfile.gender == gender)
-    if has_own_transport is not None:
-        query = query.where(CandidateProfile.has_own_transport == has_own_transport)
-    if availability is not None:
-        query = query.where(CandidateProfile.availability == availability)
-    if immediate_availability is not None:
-        query = query.where(CandidateProfile.immediate_availability == immediate_availability)
-    if zone_id is not None:
-        query = query.where(CandidateProfile.location_zone_id == zone_id)
-    if has_cv is not None:
-        query = query.where(CandidateProfile.cv_file_url.is_not(None) if has_cv else CandidateProfile.cv_file_url.is_(None))
-    if age_min is not None:
-        query = query.where(CandidateProfile.birth_date <= _birth_date_cutoff(age_min))
-    if age_max is not None:
-        query = query.where(CandidateProfile.birth_date > _birth_date_cutoff(age_max + 1))
+    if f.industry_id is not None:
+        # Rubro (plan §3.2): el de alguna búsqueda a la que se postuló, o el de alguno de sus
+        # puestos (services/rubros.py).
+        query = query.where(or_(
+            select(Application.id).join(JobPosting, JobPosting.id == Application.job_posting_id)
+            .where(Application.candidate_id == CandidateProfile.id, JobPosting.industry_id == f.industry_id)
+            .exists(),
+            select(Experience.id).where(Experience.candidate_id == CandidateProfile.id,
+                                        Experience.industry_id == f.industry_id).exists(),
+        ))
+    if f.similar_to_job_id is not None:
+        # "Se postuló a algo parecido": a esa búsqueda o a otra del mismo rubro.
+        rubro_de_la_busqueda = select(JobPosting.industry_id).where(JobPosting.id == f.similar_to_job_id).scalar_subquery()
+        query = query.where(
+            select(Application.id).join(JobPosting, JobPosting.id == Application.job_posting_id)
+            .where(Application.candidate_id == CandidateProfile.id,
+                   or_(JobPosting.id == f.similar_to_job_id, JobPosting.industry_id == rubro_de_la_busqueda))
+            .exists()
+        )
+    if f.cv_updated_within_months is not None:
+        desde = datetime.now(timezone.utc) - timedelta(days=30 * f.cv_updated_within_months)
+        query = query.where(CandidateProfile.cv_file_url.is_not(None), CandidateProfile.cv_uploaded_at >= desde)
+    if f.gender is not None:
+        query = query.where(CandidateProfile.gender == f.gender)
+    if f.has_own_transport is not None:
+        query = query.where(CandidateProfile.has_own_transport == f.has_own_transport)
+    if f.availability is not None:
+        query = query.where(CandidateProfile.availability == f.availability)
+    if f.immediate_availability is not None:
+        query = query.where(CandidateProfile.immediate_availability == f.immediate_availability)
+    if f.zone_id is not None:
+        query = query.where(CandidateProfile.location_zone_id == f.zone_id)
+    if f.has_cv is not None:
+        query = query.where(CandidateProfile.cv_file_url.is_not(None) if f.has_cv else CandidateProfile.cv_file_url.is_(None))
+    if f.age_min is not None:
+        query = query.where(CandidateProfile.birth_date <= _birth_date_cutoff(f.age_min))
+    if f.age_max is not None:
+        query = query.where(CandidateProfile.birth_date > _birth_date_cutoff(f.age_max + 1))
+    return query
+
+
+EXPORT_MAX_FILAS = 5000
+_celda_csv = celda_csv
+
+
+@router.get("/admin/candidates/export")
+async def export_candidates(
+    f: FiltrosCandidatos = Depends(filtros_candidatos),
+    _: User = Depends(require_role([UserRole.admin])),
+    db: AsyncSession = Depends(get_db),
+):
+    """CSV con los candidatos que pasan los mismos filtros del listado (hasta 5.000)."""
+    query = _consulta_candidatos(f).order_by(CandidateProfile.created_at.desc(), CandidateProfile.id.desc())
+    profiles = list((await db.execute(query.limit(EXPORT_MAX_FILAS))).scalars().all())
+    ids = [p.id for p in profiles]
+    educaciones: dict[uuid.UUID, list[Education]] = {}
+    if ids:
+        for e in (await db.execute(select(Education).where(Education.candidate_id.in_(ids)))).scalars().all():
+            educaciones.setdefault(e.candidate_id, []).append(e)
+    mails = {uid: mail for uid, mail in (await db.execute(
+        select(User.id, User.email).where(User.id.in_([p.user_id for p in profiles])))).all()} if profiles else {}
+    zonas = {zid: nombre for zid, nombre in (await db.execute(select(Zone.id, Zone.name))).all()}
+
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Nombre", "Mail", "Teléfono", "Zona", "Nivel educativo", "Tiene CV", "Fecha del CV"])
+    for p in profiles:
+        nivel = get_highest_education_level(educaciones.get(p.id, []))
+        if f.education_level is not None and nivel != f.education_level:
+            continue
+        w.writerow([_celda_csv(x) for x in (
+            f"{p.first_name} {p.last_name}".strip(), mails.get(p.user_id, ""), p.phone,
+            zonas.get(p.location_zone_id, ""), nivel or "", "Sí" if p.cv_file_url else "No",
+            p.cv_uploaded_at.strftime("%d/%m/%Y") if p.cv_uploaded_at else "",
+        )])
+    # BOM para que Excel abra bien las tildes.
+    return Response(content="\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="candidatos.csv"'})
+
+
+class InviteIn(BaseModel):
+    job_id: uuid.UUID
+
+
+class InviteOut(BaseModel):
+    message: str
+    whatsapp_url: Optional[str] = None
+    mailto_url: Optional[str] = None
+    job_url: str
+
+
+@router.post("/admin/candidates/{candidate_id}/invite", response_model=InviteOut)
+async def invite_candidate(
+    candidate_id: uuid.UUID,
+    payload: InviteIn,
+    _: User = Depends(require_role([UserRole.admin])),
+    db: AsyncSession = Depends(get_db),
+):
+    """Arma el mensaje para invitar a alguien a postularse a una búsqueda publicada. No envía nada:
+    Talency lo manda a mano por WhatsApp o mail, y no se guarda nada."""
+    candidate = (await db.execute(select(CandidateProfile).where(
+        CandidateProfile.id == candidate_id, CandidateProfile.deleted_at.is_(None)))).scalar_one_or_none()
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="Candidato no encontrado")
+    job = (await db.execute(select(JobPosting).where(
+        JobPosting.id == payload.job_id, JobPosting.deleted_at.is_(None),
+        JobPosting.status == JobPostingStatus.active,
+        JobPosting.moderation_status == JobModerationStatus.approved))).scalar_one_or_none()
+    if job is None:
+        raise HTTPException(status_code=404, detail="Esa búsqueda no está publicada")
+    email = (await db.execute(select(User.email).where(User.id == candidate.user_id))).scalar_one_or_none()
+    url = job_public_url(job)
+    message = (f"Hola {candidate.first_name}, te escribimos de Talency (BBJobs). Hay una búsqueda que puede "
+               f"interesarte: {job.title}. Podés verla y postularte con un clic acá: {url}")
+    from app.services.prospects import phone_key
+    clave = phone_key(candidate.phone)
+    return InviteOut(
+        message=message, job_url=url,
+        whatsapp_url=f"https://wa.me/549{clave}?text={quote(message)}" if clave else None,
+        mailto_url=(f"mailto:{email}?subject={quote('Una búsqueda que puede interesarte: ' + job.title)}"
+                    f"&body={quote(message)}") if email else None,
+    )
+
+
+@router.get("/admin/candidates", response_model=Paginated[CandidateAdminResponse])
+async def list_candidates(
+    page: int = PageQuery,
+    page_size: int = PageSizeQuery,
+    f: FiltrosCandidatos = Depends(filtros_candidatos),
+    _: User = Depends(require_role([UserRole.admin])),
+    db: AsyncSession = Depends(get_db),
+):
+    q, education_level = f.q, f.education_level
+    query = _consulta_candidatos(f)
 
     # Los más nuevos primero, con desempate por id: sin un orden total, el OFFSET puede
     # devolver dos veces al mismo candidato y saltearse otro.
@@ -605,6 +758,13 @@ async def list_candidates(
         ).scalars().all():
             educaciones.setdefault(e.candidate_id, []).append(e)
     completions = await compute_profile_completion_bulk(db, profiles)
+    # Los que aparecieron sólo por el CV: los de la página que no pasan la búsqueda sin el CV.
+    en_perfil: set[uuid.UUID] = set()
+    if profiles and q:
+        consulta = select(CandidateProfile.id).where(CandidateProfile.id.in_([p.id for p in profiles]))
+        for condicion in condiciones_texto(q):
+            consulta = consulta.where(condicion)
+        en_perfil = set((await db.execute(consulta)).scalars().all())
 
     enriched = []
     for profile in profiles:
@@ -632,6 +792,7 @@ async def list_candidates(
                 immediate_availability=profile.immediate_availability,
                 highest_education_level=level,
                 completion_percent=completion.percent,
+                found_in_cv=bool(q) and profile.id not in en_perfil,
             )
         )
 

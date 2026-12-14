@@ -176,6 +176,75 @@ async def cv_review_housekeeping():
         logger.error("cv_review_housekeeping_error", error=str(exc)[:300])
 
 
+async def cv_search_tick():
+    """Buscador del admin: texto de los CVs (services/cv_search.py) y rubro de cada puesto
+    (services/rubros.py). Sin IA: corre siempre, también con la compuerta cerrada."""
+    from app.services import cv_search
+    from app.services.ai.jobs import fetch_cv
+    try:
+        async with async_session_maker() as db:
+            stats = await cv_search.tick(db, fetch_cv)
+            if any(stats.values()):
+                logger.info("cv_search_tick", **stats)
+        async with async_session_maker() as db:
+            from app.services import rubros
+            stats = await rubros.clasificar_pendientes(db)
+            await db.commit()
+            if stats["clasificados"] or stats["sin_rubro"]:
+                logger.info("rubros_tick", **stats)
+    except Exception as exc:
+        logger.error("cv_search_tick_error", error=str(exc)[:300])
+
+
+async def forms_housekeeping():
+    """Formularios: borra las respuestas de personas sin cuenta con más de 12 meses."""
+    from app.services import forms
+    try:
+        async with async_session_maker() as db:
+            n = await forms.purgar_viejas(db)
+            await db.commit()
+            if n:
+                logger.info("forms_purged", count=n)
+    except Exception as exc:
+        logger.error("forms_housekeeping_error", error=str(exc)[:300])
+
+
+async def forms_ai_tick():
+    """Califica con IA las respuestas escritas pendientes (si el interruptor está prendido)."""
+    from app.integrations.gemini_client import AIUnavailable, get_provider
+    from app.services.ai import formularios
+    try:
+        async with async_session_maker() as db:
+            try:
+                provider = get_provider()
+            except AIUnavailable:
+                return
+            stats = await formularios.tick(db, provider)
+            await db.commit()
+            if any(stats.values()):
+                logger.info("forms_ai_tick", **stats)
+    except Exception as exc:
+        logger.error("forms_ai_tick_error", error=str(exc)[:300])
+
+
+async def rubros_ia_tick():
+    """Rubro con IA de los puestos que las reglas no ubican (si el interruptor está prendido)."""
+    from app.integrations.gemini_client import AIUnavailable, get_provider
+    from app.services.ai import rubros_ia
+    try:
+        async with async_session_maker() as db:
+            try:
+                provider = get_provider()
+            except AIUnavailable:
+                return
+            stats = await rubros_ia.tick(db, provider)
+            await db.commit()
+            if any(stats.values()):
+                logger.info("rubros_ia_tick", **stats)
+    except Exception as exc:
+        logger.error("rubros_ia_tick_error", error=str(exc)[:300])
+
+
 async def ai_index_tick():
     from app.services.ai.jobs import index_tick
     try:
@@ -271,6 +340,19 @@ async def purge_site_events():
             logger.info("site_events_purged", count=res.rowcount)
 
 
+async def talent_search_housekeeping():
+    """«Buscá con IA» del admin: frases y evaluaciones se borran a los 30 días."""
+    from app.services.ai import buscador_talency
+    try:
+        async with async_session_maker() as db:
+            n = await buscador_talency.purgar_viejas(db)
+            await db.commit()
+            if n:
+                logger.info("talent_searches_purged", count=n)
+    except Exception as exc:
+        logger.error("talent_search_housekeeping_error", error=str(exc)[:300])
+
+
 async def purge_ai_activity():
     """Retención del registro de actividad de la IA (Centro de IA): 13 meses, como la medición."""
     from app.models.ai import AiActivityLog
@@ -299,11 +381,16 @@ def start_scheduler():
         scheduler.add_job(lifecycle_daily, "cron", hour=13, minute=0, timezone="UTC", max_instances=1, coalesce=True)
         scheduler.add_job(campaigns_conversions, "cron", hour=7, minute=0, timezone="UTC", max_instances=1, coalesce=True)
         scheduler.add_job(cv_review_housekeeping, "interval", hours=1, max_instances=1, coalesce=True)
+        scheduler.add_job(forms_housekeeping, "interval", hours=24, max_instances=1, coalesce=True)
+        scheduler.add_job(forms_ai_tick, "interval", minutes=5, max_instances=1, coalesce=True)
+        scheduler.add_job(rubros_ia_tick, "interval", minutes=10, max_instances=1, coalesce=True)
         # IA: indexación cada 10 min y barrido nocturno a las 03:00 de Argentina (06:00 UTC).
         scheduler.add_job(ai_index_tick, "interval", minutes=10, max_instances=1, coalesce=True)
         scheduler.add_job(ai_nightly, "cron", hour=6, minute=0, timezone="UTC", max_instances=1, coalesce=True)
         scheduler.add_job(purge_ai_activity, "interval", hours=24, max_instances=1, coalesce=True)
+        scheduler.add_job(talent_search_housekeeping, "interval", hours=24, max_instances=1, coalesce=True)
 
     scheduler.add_job(purge_site_events, "interval", hours=24)
+    scheduler.add_job(cv_search_tick, "interval", minutes=10, max_instances=1, coalesce=True)
     scheduler.start()
     logger.info("scheduler_started")

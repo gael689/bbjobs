@@ -316,6 +316,28 @@ la Fase 1 agregue la de casillas. Los logs de producción están limpios.
 
 ---
 
+## Próximo: formularios por búsqueda, buscador de toda la base y desbloqueo gratis (10/12/2026)
+
+Pedido de Talency: formularios a medida por búsqueda con calificación por IA (reemplazan a los
+tests psicométricos, que quedan descartados), buscador del admin sobre los ~3.500 CVs con IA, y
+1 desbloqueo gratis por mes de los recomendados ocultos. Plan y decisiones pendientes:
+`docs/referencia/FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md`.
+
+**Actualización 15/12/2026:** los interruptores de formularios con IA, «Buscá con IA» y rubros con IA nacen **prendidos** (siguen detrás de `MODULOS_NUEVOS_ACTIVOS`); la política de privacidad V3 tiene la sección 17 de formularios; cartel de novedades 3.1; PDF para Eugenia en `docs/eugenia/NOVEDADES-FORMULARIOS-BUSCADOR-EUGENIA.pdf`.
+
+Está en la rama `feat/formularios-buscador-talency` (no en `main`) y suma **7 migraciones más** (la última, `a9c1e3f5b7d0`, es del clasificador de puestos)
+(lista en §9 del plan). Antes de deployarla:
+- [ ] Mirar en producción (solo lectura) que `test_submissions` esté vacía: la migración
+      `c3e5a7b9d1f4` se frena si tiene filas.
+- [ ] Migración ida y vuelta contra la base local descartable.
+- [ ] Revisar con la política de privacidad que cubra a quien responde un formulario **sin
+      cuenta** (qué se guarda, quién lo ve, IA opcional, 12 meses). Hasta entonces, no prender
+      los formularios para las empresas.
+- [ ] Al deployar, `cv_search_tick` (sin compuerta) empieza a leer los ~3.500 CVs de Cloudinary:
+      30 cada 10 min, ~20 h en total.
+
+---
+
 ## Después del lanzamiento: mejoras que salieron de revisar otros portales (20/11/2026)
 
 Investigación sobre Bumeran, Computrabajo, Indeed, Welcome to the Jungle, InfoJobs, el portal

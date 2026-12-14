@@ -3,13 +3,12 @@ from app.models.core import User, AdminProfile, PasswordResetToken, EmailVerific
 from app.models.settings import SiteSetting, SettingKey
 from app.models.catalogs import Industry, Zone, ContractType, Skill, SkillCategory
 from app.models.company import CompanyProfile, CompanyVerificationDocument, VerificationStatus
-from app.models.candidate import CandidateProfile, Experience, Education, CandidateSkill, Language, EducationLevel, LanguageLevel
+from app.models.candidate import CandidateCvSearch, CandidateProfile, Experience, Education, CandidateSkill, Language, EducationLevel, LanguageLevel
 from app.models.job import JobPosting, JobPostingSkill, Application, JobPostingModality, JobPostingStatus, ApplicationStatus
 from app.models.ai import AiUsageLog, CandidateAiIndex, CandidateChunk, CandidateCvText, JobAiProfile, JobRecommendation, JobRequirementVector, RecommendationRefresh
-from app.models.ai import AiRecomputeQueue, CandidateSummary, JobPostingVector, AiActivityLog
+from app.models.ai import AiRecomputeQueue, CandidateSummary, JobPostingVector, AiActivityLog, TalentSearch, TalentSearchEval
 from app.models.prospect import Prospect, ProspectEmail, ProspectEvent, ProspectSync, ProspectStage
 from app.models.payment import Plan, Subscription, JobFeature, Payment, MercadoPagoWebhookEvent, SubscriptionStatus, JobFeatureStatus, PaymentType, CvReviewOrder, CvReviewStatus
-from app.models.tests import PsychometricTest, TestQuestion, TestQuestionOption, TestSubmission, TestAnswer, ScoringMethod, QuestionType, TestSubmissionStatus
 from app.models.email import (
     EmailOutbox, EmailTemplate, EmailPreference, EmailSuppression, EmailCampaign, EmailDigestState,
     EmailCategory, EmailStatus, CampaignStatus,
@@ -20,6 +19,7 @@ from app.models.history import ApplicationNote, ApplicationStatusHistory, Candid
 from app.models.landing import LandingStat
 from app.models.legal import LegalAcceptance
 from app.models.metrics import SiteEvent
+from app.models.forms import JobForm, JobFormAnswer, JobFormQuestion, JobFormResponse
 
 __all__ = [
     "EmailOutbox",
@@ -50,6 +50,7 @@ __all__ = [
     "CompanyVerificationDocument",
     "VerificationStatus",
     "CandidateProfile",
+    "CandidateCvSearch",
     "Experience",
     "Education",
     "CandidateSkill",
@@ -85,14 +86,6 @@ __all__ = [
     "ProspectEvent",
     "ProspectSync",
     "ProspectStage",
-    "PsychometricTest",
-    "TestQuestion",
-    "TestQuestionOption",
-    "TestSubmission",
-    "TestAnswer",
-    "ScoringMethod",
-    "QuestionType",
-    "TestSubmissionStatus",
     "JobAlert",
     "JobAlertNotification",
     "CandidateJobMatch",
@@ -106,4 +99,8 @@ __all__ = [
     "LandingStat",
     "LegalAcceptance",
     "SiteEvent",
+    "JobForm",
+    "JobFormQuestion",
+    "JobFormResponse",
+    "JobFormAnswer",
 ]

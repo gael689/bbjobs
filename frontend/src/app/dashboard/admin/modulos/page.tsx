@@ -37,6 +37,12 @@ const INTERRUPTORES: { clave: string; titulo: string; ayuda: string }[] = [
     ayuda: "Entiende frases como \"algo de administración part time en Punta Alta\" y propone los filtros. Apagado, el buscador funciona igual sin IA." },
   { clave: "asistente_ia_activo", titulo: "Asistentes con IA",
     ayuda: "Ayuda a las empresas a redactar la búsqueda (y avisa si piden algo discriminatorio) y sugiere a los postulantes habilidades según su CV. Apagado, las pantallas quedan como siempre." },
+  { clave: "buscador_ia_admin_activo", titulo: "Buscá con IA (admin)",
+    ayuda: "Describís a quién buscás y la IA ordena toda la base. Evaluar con IA los 20 primeros se hace a mano, con el tope de gasto del día. Apagado, queda el buscador de Candidatos, que ya busca en los CV." },
+  { clave: "formularios_ia_activa", titulo: "Calificar formularios con IA",
+    ayuda: "La IA marca si cada respuesta escrita de un formulario muestra lo que se busca, con la frase que lo respalda. Solo si la persona lo autorizó. Apagado, se ven las respuestas y el puntaje de las preguntas de opción." },
+  { clave: "rubros_ia_activa", titulo: "Rubro de los puestos con IA",
+    ayuda: "Completa el rubro de los puestos de los candidatos que las reglas fijas no reconocen, para el filtro «Rubro» de Candidatos. A la IA solo le llega el título del puesto, sin repetir. Apagado, esos puestos quedan sin rubro." },
 ];
 
 const FUNCIONES: Record<string, string> = {
@@ -48,6 +54,8 @@ const FUNCIONES: Record<string, string> = {
   busqueda: "Buscador inteligente",
   redaccion: "Redactar búsquedas",
   habilidades: "Sugerir habilidades",
+  formularios: "Calificar formularios",
+  rubro_puestos: "Rubro de los puestos",
 };
 
 // Una búsqueda cuesta medio centavo: con 2 decimales todo el gasto real se leía "USD 0.00".

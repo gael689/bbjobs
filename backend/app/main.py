@@ -15,9 +15,9 @@ from app.core.scheduler import start_scheduler
 from app.core.limiter import limiter
 from app.api.v1 import (
     health, companies, candidates, skills, catalogs,
-    jobs, applications, tests, plans, subscriptions, payments, talent, webhooks,
+    jobs, applications, plans, subscriptions, payments, talent, webhooks,
     admin, notifications, account, me, onboarding, contact, landing, emails, cv_review, prospects, recommendations, campaigns,
-    ai_assist, metrics, admin_ai, para_vos, admin_mail, admin_prospeccion, admin_textos,
+    ai_assist, metrics, admin_ai, para_vos, admin_mail, admin_prospeccion, admin_textos, forms, admin_talent_search,
 )
 
 setup_logging()
@@ -81,7 +81,6 @@ app.include_router(candidates.router, prefix="/api/v1", tags=["candidates"])
 app.include_router(skills.router, prefix="/api/v1", tags=["skills"])
 app.include_router(jobs.router, prefix="/api/v1", tags=["jobs"])
 app.include_router(applications.router, prefix="/api/v1", tags=["applications"])
-app.include_router(tests.router, prefix="/api/v1", tags=["tests"])
 app.include_router(plans.router, prefix="/api/v1", tags=["plans"])
 app.include_router(subscriptions.router, prefix="/api/v1", tags=["subscriptions"])
 app.include_router(payments.router, prefix="/api/v1", tags=["payments"])
@@ -93,6 +92,7 @@ app.include_router(notifications.router, prefix="/api/v1", tags=["notifications"
 app.include_router(account.router, prefix="/api/v1", tags=["account"])
 app.include_router(me.router, prefix="/api/v1", tags=["me"])
 app.include_router(onboarding.router, prefix="/api/v1", tags=["onboarding"])
+app.include_router(forms.router, prefix="/api/v1", tags=["forms"])
 app.include_router(contact.router, prefix="/api/v1", tags=["contact"])
 app.include_router(landing.router, prefix="/api/v1", tags=["landing"])
 app.include_router(emails.router, prefix="/api/v1", tags=["emails"])
@@ -102,6 +102,7 @@ app.include_router(recommendations.router, prefix="/api/v1", tags=["recommendati
 app.include_router(campaigns.router, prefix="/api/v1", tags=["campaigns"])
 app.include_router(ai_assist.router, prefix="/api/v1", tags=["ai_assist"])
 app.include_router(admin_ai.router, prefix="/api/v1", tags=["admin_ai"])
+app.include_router(admin_talent_search.router, prefix="/api/v1", tags=["admin_ai"])
 app.include_router(admin_mail.router, prefix="/api/v1", tags=["admin_mail"])
 app.include_router(admin_prospeccion.router, prefix="/api/v1", tags=["admin_prospeccion"])
 app.include_router(admin_textos.router, prefix="/api/v1", tags=["admin_textos"])

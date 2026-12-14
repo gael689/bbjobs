@@ -203,3 +203,40 @@ class AiActivityLog(UUIDMixin, Base):
     cost_usd: Mapped[float] = mapped_column(Numeric(12, 6), nullable=False, default=0)
     alert: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+
+
+class TalentSearch(Base):
+    """«Buscá con IA» del admin (FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md §3): la frase que escribió
+    Talency (sin datos de contacto), los requisitos que sacó el agente Requisitos y sus vectores.
+    Clave: hash de la frase normalizada; la misma frase no se vuelve a pagar. Se borra a los 30 días."""
+    __tablename__ = "talent_searches"
+
+    query_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    phrase: Mapped[str] = mapped_column(Text, nullable=False)
+    requirements: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    discarded: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    vectors: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)   # req_id → vector
+    extracted_with_ai: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class TalentSearchEval(UUIDMixin, Base):
+    """Lo que dijo el Evaluador de un candidato para una búsqueda del admin. Caché: con la misma
+    frase y la misma ficha no se vuelve a pagar. Dato personal: entra en la oposición a la IA y en
+    el borrado de cuenta (opt_out.CANDIDATE_AI_MODELS)."""
+    __tablename__ = "talent_search_evals"
+    __table_args__ = (UniqueConstraint("query_hash", "candidate_id", name="uq_talent_search_evals_query_candidate"),)
+
+    query_hash: Mapped[str] = mapped_column(
+        String(64), ForeignKey("talent_searches.query_hash", ondelete="CASCADE"), nullable=False
+    )
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("candidate_profiles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    ficha_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(30), nullable=False)        # done | failed | no_index | skipped_injection
+    req_evals: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    evidence: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    reasons: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -153,6 +153,28 @@ pagos, Clerk, celulares. Marcá cada casilla al probarla y anotá al lado lo que
       beneficios.
 - [ ] El gasto del día no pasa el tope (USD 1).
 
+### H2. Formularios, buscador y desbloqueo gratis (rama `feat/formularios-buscador-talency`)
+
+- [ ] Empresa → **Formularios:** armar uno con las 4 clases de pregunta (con "qué se busca" y
+      respuesta esperada en las de opción). Una pregunta tipo "¿qué edad tenés?" muestra el aviso.
+- [ ] Copiar el link y abrirlo **sin sesión** (ventana privada): no se ven la guía ni las
+      respuestas esperadas; sin tildar los términos no deja enviar.
+- [ ] Responder con el mail de un postulante que tiene cuenta: en Respuestas aparece asociado a
+      su cuenta y a su postulación, con el puntaje de las preguntas de opción.
+- [ ] Responder con otro mail y el mismo nombre que un postulante: aparece la **sugerencia** y
+      solo se asocia al confirmarla. Bajar el CSV (abre bien en Excel, con tildes).
+- [ ] Módulos → prender **"Calificar formularios con IA"**: en unos minutos las respuestas con la
+      casilla de IA tildada muestran "Cumple / En parte…" con la frase de la respuesta; las que
+      no la tildaron dicen "Sin evaluar por IA".
+- [ ] Recomendados de una búsqueda con perfiles de la Base ocultos: dice "Te queda 1 desbloqueo
+      gratis este mes"; **Desbloquear gratis** muestra nombre y contacto; un segundo intento en el
+      mismo mes no deja (avisa que se renueva el 1.º).
+- [ ] Módulos → prender **"Buscá con IA (admin)"**: buscar "técnico electrónico con experiencia
+      en reparación de placas". Muestra lo que entendió, una lista por parecido con mail y
+      teléfono, y **Evaluar con IA los 20 primeros** agrega el puntaje con la frase del CV.
+- [ ] Candidatos: buscar una palabra que solo esté en el CV de alguien → aparece con
+      "Encontrado en el CV". Filtrar por Rubro.
+
 ## I. Revisión de CV
 
 - [ ] Como postulante, comprar una Revisión de CV. Después del pago, el admin la ve en

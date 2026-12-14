@@ -43,9 +43,23 @@ class SettingKey(str, enum.Enum):
     # Prospección automática (services/email/secuencia.py): las empresas nuevas entran solas a la
     # secuencia de 3 mails. Apagada = pausa: no entra nadie nuevo ni sale nada de la secuencia.
     prospeccion_automatica_activa = "prospeccion_automatica_activa"
+    # Calificador de formularios (FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md §2.3): la IA marca si
+    # cada respuesta escrita muestra lo que se busca. Apagado, se ven las respuestas y el puntaje
+    # de las preguntas de opción, sin IA.
+    formularios_ia_activa = "formularios_ia_activa"
+    # «Buscá con IA» del admin (plan §3): Talency describe a quién busca y la IA ordena la base
+    # entera (solo perfiles que aceptaron la privacidad 3.0 y no se opusieron). Apagado, queda el
+    # buscador de texto, que ya busca en los CV.
+    buscador_ia_admin_activo = "buscador_ia_admin_activo"
+    # Clasificador de puestos (services/ai/rubros_ia.py): la IA ubica en un rubro los títulos de
+    # puesto que las reglas fijas no reconocen, mandando solo el título. Apagado, queda lo de las
+    # reglas y esos puestos no tienen rubro.
+    rubros_ia_activa = "rubros_ia_activa"
 
 
-# Apagados por defecto: se publican recién cuando Talency lo decide.
+# Apagados por defecto: se publican recién cuando Talency lo decide. Excepción (lanzamiento
+# 15/12/2026): el calificador de formularios, «Buscá con IA» y el clasificador de puestos nacen
+# prendidos; igual solo funcionan con la compuerta MODULOS_NUEVOS_ACTIVOS abierta.
 SETTING_DEFAULTS: dict[SettingKey, bool] = {
     SettingKey.stats_visibles_para_candidatos: False,
     SettingKey.stats_visibles_en_landing: False,
@@ -57,6 +71,9 @@ SETTING_DEFAULTS: dict[SettingKey, bool] = {
     SettingKey.asistente_ia_activo: False,
     SettingKey.aviso_otros_procesos_activo: False,
     SettingKey.prospeccion_automatica_activa: False,
+    SettingKey.formularios_ia_activa: True,
+    SettingKey.buscador_ia_admin_activo: True,
+    SettingKey.rubros_ia_activa: True,
 }
 
 # Interruptores de módulos en desarrollo: con la compuerta MODULOS_NUEVOS_ACTIVOS cerrada no
@@ -69,6 +86,9 @@ NEW_MODULE_SETTINGS: frozenset[SettingKey] = frozenset({
     SettingKey.busqueda_ia_activa,
     SettingKey.asistente_ia_activo,
     SettingKey.prospeccion_automatica_activa,
+    SettingKey.formularios_ia_activa,
+    SettingKey.buscador_ia_admin_activo,
+    SettingKey.rubros_ia_activa,
 })
 
 

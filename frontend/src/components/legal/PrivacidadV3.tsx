@@ -297,6 +297,7 @@ export default function PrivacidadV3() {
               </li>
               <li>El contenido de los mails se borra a los <strong>90 días</strong>; queda sólo a quién se mandó, cuándo y si se entregó.</li>
               <li>El texto procesado de tu CV se reemplaza cuando cambiás el CV, y se borra si borrás la cuenta o te oponés a las recomendaciones.</li>
+              <li>Las respuestas a formularios de personas sin cuenta se borran a los <strong>12 meses</strong> (punto 17).</li>
               <li>Si te diste de baja de los mails, guardamos tu dirección en una lista de &quot;no enviar&quot;: es la única forma de respetar tu baja.</li>
               <li>Los registros de pagos se guardan el tiempo que exigen las normas contables e impositivas.</li>
             </ul>
@@ -371,7 +372,20 @@ export default function PrivacidadV3() {
             <p>BBJobs es para personas de 18 años o más. Si nos enteramos de que un menor cargó sus datos, los borramos.</p>
           </Section>
 
-          <Section title="17. Cambios en esta política">
+          <Section title="17. Formularios de las búsquedas">
+            <p>
+              Talency o la empresa de una búsqueda pueden pedirte que respondas un formulario con preguntas sobre el puesto.
+              Podés responderlo <strong>sin tener cuenta</strong>, con tu nombre, tu mail y, si querés, tu WhatsApp.
+            </p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li><strong>Quién ve tus respuestas:</strong> el equipo de Talency y la empresa de esa búsqueda. Nadie más.</li>
+              <li><strong>Para qué:</strong> evaluar tu candidatura a esa búsqueda. Si coincide tu mail con una cuenta, la respuesta se asocia a tu postulación; si sólo coincide el nombre, una persona lo confirma antes de asociarla.</li>
+              <li><strong>Inteligencia artificial, sólo si la aceptás:</strong> hay una casilla aparte para que una IA ayude a ordenar tus respuestas escritas. Sin esa casilla (o si te opusiste a la IA en Mi cuenta), tus respuestas se leen a mano. La IA recibe tus respuestas sin tu nombre, mail ni teléfono, no descarta a nadie y no decide por una persona.</li>
+              <li><strong>Cuánto las guardamos:</strong> si no tenés cuenta, las borramos solas a los <strong>12 meses</strong>. Podés pedir que las borremos antes escribiendo a Talency.</li>
+            </ul>
+          </Section>
+
+          <Section title="18. Cambios en esta política">
             <p>
               Podemos actualizar esta política. Si el cambio es importante, te avisamos por la plataforma y por mail al menos
               15 días antes de que entre en vigencia y te pedimos que aceptes la versión nueva la próxima vez que entres. Si

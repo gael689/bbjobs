@@ -26,7 +26,7 @@ export const PASOS_SELECCION: Paso[] = [
   { titulo: "Publicación de la búsqueda", texto: "Talency redacta el aviso y publica la búsqueda." },
   { titulo: "Revisión de postulaciones", texto: "Talency lee los CV y separa a quienes cumplen con lo que pide el puesto." },
   { titulo: "Entrevistas", texto: "Talency entrevista a los candidatos que pasaron el primer filtro." },
-  { titulo: "Evaluaciones psicométricas", texto: "Se suman evaluaciones para conocer aspectos del candidato que no aparecen en un CV." },
+  { titulo: "Cuestionarios a medida", texto: "Preguntas pensadas para el puesto, para conocer lo que el candidato no cuenta en su CV." },
   { titulo: "Presentación de candidatos", texto: "La empresa recibe a los que mejor se ajustan al perfil y decide." },
 ];
 
@@ -41,26 +41,26 @@ export const PARA_QUIEN: string[] = [
   "No tenés área de RR.HH.",
   "No te alcanza el tiempo para filtrar CV",
   "El puesto es clave o difícil de cubrir",
-  "Querés sumar evaluaciones psicométricas",
+  "Querés conocer a los candidatos más allá del CV",
 ];
 
 export const SELECCION_HUB = {
   title: "Selección de personal en Bahía Blanca | Talency · BBJobs",
   description:
-    "Talency, la consultora de recursos humanos detrás de BBJobs, se encarga de búsquedas en Bahía Blanca: perfil, avisos, entrevistas y evaluaciones psicométricas.",
+    "Talency, la consultora de recursos humanos detrás de BBJobs, se encarga de búsquedas en Bahía Blanca: perfil, avisos, cuestionarios y entrevistas.",
   h1: "Selección de personal en Bahía Blanca",
   bajada: "Vos atendés tu negocio. Talency encuentra a la persona que necesitás.",
   citable:
-    "Talency es una consultora de recursos humanos de Bahía Blanca y la organización detrás de BBJobs, el portal de empleos de la ciudad. Su servicio de selección de personal cubre todo el proceso: relevamiento del perfil, publicación de la búsqueda, revisión de postulaciones, entrevistas, evaluaciones psicométricas y presentación de candidatos. Las empresas lo consultan desde el formulario de BBJobs.",
+    "Talency es una consultora de recursos humanos de Bahía Blanca y la organización detrás de BBJobs, el portal de empleos de la ciudad. Su servicio de selección de personal cubre todo el proceso: relevamiento del perfil, publicación de la búsqueda, revisión de postulaciones, cuestionarios a medida, entrevistas y presentación de candidatos. Las empresas lo consultan desde el formulario de BBJobs.",
   dolores: [
     { problema: "Cientos de CV y ninguna hora libre", solucion: "Talency los lee y deja sólo a quienes cumplen el perfil." },
     { problema: "Entrevistas que no llevan a nada", solucion: "Entrevistamos nosotros. Vos conocés a los candidatos que valen la pena." },
-    { problema: "Un CV no cuenta cómo trabaja alguien", solucion: "Evaluaciones psicométricas para ver lo que el CV no muestra." },
+    { problema: "Un CV no cuenta cómo trabaja alguien", solucion: "Cuestionarios a medida y entrevistas para ver lo que el CV no muestra." },
   ] satisfies Par[],
   preguntas: [
     {
       p: "¿Qué incluye el servicio de selección de personal de Talency?",
-      r: "Todo el proceso: relevamiento del perfil, publicación, revisión de postulaciones, entrevistas, evaluaciones psicométricas y presentación de candidatos. La empresa elige entre los presentados.",
+      r: "Todo el proceso: relevamiento del perfil, publicación, revisión de postulaciones, cuestionarios a medida, entrevistas y presentación de candidatos. La empresa elige entre los presentados.",
     },
     {
       p: "¿Cuánto cuesta?",
@@ -130,7 +130,7 @@ export const SELECCION_RUBROS: PaginaSeleccionRubro[] = [
     dolores: [
       { problema: "Una mala incorporación se paga en seguridad", solucion: "Definimos con vos los requisitos indispensables antes de buscar." },
       { problema: "Turnos que nadie quiere cubrir", solucion: "Buscamos gente que pueda cumplir tu esquema de turnos." },
-      { problema: "El CV no dice cómo trabaja en equipo", solucion: "Las evaluaciones psicométricas muestran lo que el CV no." },
+      { problema: "El CV no dice cómo trabaja en equipo", solucion: "La entrevista y un cuestionario a medida muestran lo que el CV no." },
     ],
     perfiles: [
       { nombre: "Operarios de producción", texto: "Gente con escuela técnica o experiencia en planta, que respete los procedimientos. Lo difícil no es encontrar candidatos sino a quienes sostienen el esquema de turnos rotativos en el tiempo." },
@@ -144,7 +144,7 @@ export const SELECCION_RUBROS: PaginaSeleccionRubro[] = [
       "Los cursos que el trabajo exige cuando corresponden: trabajo en altura, espacios confinados o manejo de equipos de izaje.",
       "Experiencia real en planta: qué máquinas o procesos manejó, en qué esquema de turnos trabajó y por qué dejó cada empleo.",
       "Cómo llega a la planta. No es lo mismo trabajar en el centro que en Ingeniero White o en el parque industrial, sobre todo en el turno noche.",
-      "La actitud con las normas de seguridad, que se mira en la entrevista y en las evaluaciones psicométricas. El examen preocupacional y las inducciones de planta siguen a cargo de la empresa.",
+      "La actitud con las normas de seguridad, que se mira en la entrevista y en las referencias. El examen preocupacional y las inducciones de planta siguen a cargo de la empresa.",
     ],
     proceso: [
       "En una búsqueda industrial, el relevamiento es la etapa que más pesa. Ahí se separa lo indispensable (un título, una certificación, un turno) de lo deseable, para no descartar buenos candidatos por requisitos que en la práctica no cambian nada.",
@@ -291,7 +291,7 @@ export const SELECCION_RUBROS: PaginaSeleccionRubro[] = [
       },
       {
         p: "¿Cómo se elige a alguien de confianza para la caja?",
-        r: "Con una entrevista enfocada en su experiencia con dinero, referencias de empleos anteriores si las pedís y evaluaciones psicométricas que muestran lo que un CV no cuenta.",
+        r: "Con una entrevista enfocada en su experiencia con dinero, referencias de empleos anteriores si las pedís y un cuestionario a medida con situaciones reales del puesto.",
       },
       {
         p: "¿Sirve para un comercio chico, con uno o dos empleados?",
@@ -468,7 +468,7 @@ export const SELECCION_RUBROS: PaginaSeleccionRubro[] = [
       "Las tareas que hizo de verdad: se pregunta paso a paso cómo factura, cómo concilia o cómo arma un pago, no sólo si conoce el tema.",
       "Los programas: el sistema de gestión que uses, planillas de cálculo al nivel que pide el puesto y los servicios de ARCA del día a día.",
       "Los estudios, si el puesto pide ser estudiante o graduado de una carrera contable o administrativa.",
-      "Orden, prolijidad y reserva, que se miran en la entrevista y en las evaluaciones psicométricas.",
+      "Orden, prolijidad y reserva, que se miran en la entrevista y en las referencias.",
       "Horario y modalidad: jornada completa o media, presencial o con algunos días remotos.",
     ],
     proceso: [
@@ -520,7 +520,7 @@ export const SELECCION_RUBROS: PaginaSeleccionRubro[] = [
     dolores: [
       { problema: "Un CV lleno de siglas", solucion: "Definimos con vos qué necesitás de verdad antes de buscar." },
       { problema: "Cuesta saber si alguien sabe lo que dice saber", solucion: "Entrevistamos sobre las tecnologías que realmente usás." },
-      { problema: "Un buen técnico que no encaja en el equipo", solucion: "Las evaluaciones psicométricas muestran cómo trabaja cada persona." },
+      { problema: "Un buen técnico que no encaja en el equipo", solucion: "La entrevista y las referencias muestran cómo trabaja cada persona." },
     ],
     perfiles: [
       { nombre: "Soporte técnico y mesa de ayuda", texto: "Atiende a usuarios, configura equipos, impresoras y cuentas, y resuelve los problemas del día a día. Pesa tanto el trato como el conocimiento." },
@@ -599,7 +599,7 @@ export const SELECCION_RUBROS: PaginaSeleccionRubro[] = [
       "Experiencia en el servicio o la especialidad del puesto, y en qué esquema de turnos trabajó.",
       "Disponibilidad real para guardias, turnos rotativos, francos y feriados, y si tiene otro empleo que se superponga.",
       "Para los puestos administrativos, experiencia con obras sociales, prepagas, autorizaciones y sistemas de turnos o de facturación.",
-      "Cómo trata a pacientes y familias y cómo maneja una situación tensa, que se mira en la entrevista y en las evaluaciones psicométricas.",
+      "Cómo trata a pacientes y familias y cómo maneja una situación tensa, que se mira en la entrevista y en las referencias.",
     ],
     proceso: [
       "En salud, el relevamiento separa con claridad los requisitos legales (título, matrícula) de los deseables. Quien no los cumple no pasa a entrevista, y vos sólo ves candidatos que pueden ejercer el puesto.",
@@ -729,7 +729,7 @@ export const SELECCION_RUBROS: PaginaSeleccionRubro[] = [
       "Resultados que pueda explicar: qué midió, qué cambió y qué aprendió de una campaña que no funcionó.",
       "Las herramientas que vas a necesitar, de diseño, de publicidad, de edición o de gestión de redes, al nivel que pide el puesto.",
       "Si busca relación de dependencia o trabaja con otros clientes, para acordar desde el principio la dedicación.",
-      "Cómo trabaja con plazos, correcciones y otras áreas como ventas, que se ve en la entrevista y en las evaluaciones psicométricas.",
+      "Cómo trabaja con plazos, correcciones y otras áreas como ventas, que se ve en la entrevista y en las referencias.",
     ],
     proceso: [
       "En marketing, el relevamiento es donde más se gana: se define qué necesita tu negocio (más ventas por redes, una marca más ordenada, campañas que se puedan medir) y a partir de eso qué perfil buscar, en vez de pedir una lista de todo.",
@@ -794,7 +794,7 @@ export const SELECCION_RUBROS: PaginaSeleccionRubro[] = [
       "Conocimiento de la legislación laboral al nivel que pide el puesto: licencias, indemnizaciones, ART, presentaciones mensuales.",
       "Estudios en recursos humanos, relaciones del trabajo o ciencias económicas, cuando el puesto los requiere.",
       "Experiencia real en reclutamiento: qué perfiles buscó, cuántas búsquedas llevó a la vez y cómo las cerró.",
-      "Reserva, criterio y manejo de conflictos, que se miran en la entrevista y en las evaluaciones psicométricas.",
+      "Reserva, criterio y manejo de conflictos, que se miran en la entrevista y en las referencias.",
     ],
     proceso: [
       "Talency es una consultora de recursos humanos, así que en estas búsquedas conoce el puesto desde adentro: sabe qué preguntarle a un liquidador sobre un convenio o a un reclutador sobre cómo cerró una búsqueda difícil.",

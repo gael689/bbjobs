@@ -39,6 +39,7 @@ from app.models.core import User, UserRole
 from app.models.job import Application, JobModerationStatus, JobPosting, JobPostingStatus
 from app.models.payment import TalentCreditPack, TalentPackStatus, TalentUnlock
 from app.models.settings import SettingKey
+from app.services import free_unlocks
 from app.services.ai import pendientes, pipeline
 from app.services.email.policy import local_day_start
 from app.services.settings import get_setting, recs_visibles_para_empresas
@@ -178,6 +179,9 @@ class RecsResponse(BaseModel):
     unscored_applicants: list[UnscoredOut] = []
     talent: list[RecOut] = []
     talent_limit: int = 0
+    # Desbloqueos gratis que le quedan este mes (según su plan) para perfiles de la Base que
+    # le recomendó la IA (services/free_unlocks.py).
+    free_unlocks_left: int = 0
     computed_at: Optional[datetime] = None
     thresholds: Thresholds = Thresholds()
 
@@ -269,8 +273,66 @@ async def job_recommendations(
         requirements=[RequirementOut(id=r["id"], texto=r["texto"], tipo=r["tipo"]) for r in (profile.requirements if profile else [])],
         discarded_requirements=profile.discarded if profile else [],
         applicants=applicants, unscored_applicants=unscored, talent=talent, talent_limit=limit,
+        free_unlocks_left=await free_unlocks.disponibles(db, company.id),
         computed_at=max((r.computed_at for r, _, _ in rows), default=None),
     )
+
+
+class FreeUnlockOut(BaseModel):
+    candidate_ref: str
+    candidate_id: uuid.UUID
+    name: str
+    free_unlocks_left: int
+
+
+@router.post("/me/company/jobs/{job_id}/recommendations/{ref}/unlock", response_model=FreeUnlockOut)
+async def unlock_recommended_free(
+    job_id: uuid.UUID, ref: str,
+    company: CompanyProfile = Depends(require_verified_company),
+    db: AsyncSession = Depends(get_db),
+):
+    """Desbloqueo gratis del mes: solo para un perfil de la Base que la IA le muestra a ESTA
+    empresa en ESTA búsqueda (dentro de su cupo de perfiles ocultos). Idempotente."""
+    from app.api.v1.talent import _base_query
+    from app.services.lifecycle import on_talent_unlocked
+
+    job = await _own_job(db, company, job_id)
+    if not await recs_visibles_para_empresas(db):
+        raise HTTPException(status_code=404, detail="Not Found")
+    limit = await _talent_limit(db, company.id)
+    talent_ids = (await db.execute(
+        select(JobRecommendation.candidate_id)
+        .where(JobRecommendation.job_id == job.id, JobRecommendation.source == "talent")
+        .order_by(JobRecommendation.final_score.desc(), JobRecommendation.computed_at).limit(limit)
+    )).scalars().all()
+    candidate_id = next((c for c in talent_ids if candidate_ref(company.id, c) == ref), None)
+    profile = None
+    if candidate_id is not None:
+        profile = (await db.execute(_base_query().where(CandidateProfile.id == candidate_id))).scalar_one_or_none()
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Ese perfil ya no está disponible")
+
+    def salida(left: int) -> FreeUnlockOut:
+        return FreeUnlockOut(candidate_ref=ref, candidate_id=profile.id,
+                             name=f"{profile.first_name} {profile.last_name}".strip(), free_unlocks_left=left)
+
+    ya = (await db.execute(select(TalentUnlock.id).where(
+        TalentUnlock.company_id == company.id, TalentUnlock.candidate_id == profile.id))).first()
+    if ya:
+        return salida(await free_unlocks.disponibles(db, company.id))
+
+    # Se bloquea la fila de la empresa antes de contar: dos clics simultáneos no pasan el cupo.
+    await db.execute(select(CompanyProfile.id).where(CompanyProfile.id == company.id).with_for_update())
+    mes = free_unlocks.mes_de()
+    left = await free_unlocks.cupo_mensual(db, company.id) - await free_unlocks.usados(db, company.id, mes)
+    if left <= 0:
+        raise HTTPException(status_code=402, detail="Ya usaste el desbloqueo gratis de este mes. "
+                                                    "Se renueva el 1.º del mes que viene, o podés comprar un pack.")
+    db.add(TalentUnlock(company_id=company.id, candidate_id=profile.id, pack_id=None, free_month=mes, job_id=job.id))
+    await db.flush()
+    await on_talent_unlocked(db, profile, company)
+    await db.commit()
+    return salida(left - 1)
 
 
 class PendingJobOut(BaseModel):

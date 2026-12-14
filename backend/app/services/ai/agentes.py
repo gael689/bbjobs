@@ -159,6 +159,32 @@ AGENTES: tuple[Agente, ...] = (
         nunca="Armar consultas a la base: elige de una lista cerrada.",
         features=("campana_audiencia",),
     ),
+    Agente(
+        clave="calificador_formularios", nombre="Calificador de formularios", equipo="talency", tipo="ia",
+        modelo="generacion",
+        que_hace="Lee las respuestas escritas del formulario de una búsqueda y marca si cada una muestra lo "
+                 "que la empresa dijo que busca.",
+        recibe="El puesto, sus requisitos, cada pregunta con su «qué se busca» y las respuestas sin nombre, "
+               "mail ni teléfono. Solo si la persona marcó la casilla de IA y no se opuso en Mi cuenta.",
+        devuelve="Por pregunta: cumple, parcial, no cumple o no responde, con la frase de la respuesta que lo "
+                 "respalda.",
+        nunca="Poner el puntaje (lo calcula el código), descartar a nadie, cambiar el estado de una "
+              "postulación ni mandar mensajes. Usar la clave gratis: son datos de una persona.",
+        features=("formularios",), interruptor="formularios_ia_activa",
+    ),
+    Agente(
+        clave="clasificador_puestos", nombre="Clasificador de puestos", equipo="talency", tipo="ia",
+        modelo="generacion",
+        que_hace="Completa el rubro de los puestos de la experiencia de los candidatos que las reglas fijas "
+                 "no pudieron ubicar («Emprendedor», «Encargado de turno»…), para el filtro «Rubro» de "
+                 "Candidatos. Una sola vez por título, de a muchos títulos juntos.",
+        recibe="Solo títulos de puesto, sueltos y sin repetir: ni nombre, ni empresa, ni CV, ni datos del "
+               "candidato.",
+        devuelve="Por título, un rubro de la lista del portal o «ninguno».",
+        nunca="Ver quién tiene ese puesto. Inventar rubros: lo que no esté en la lista queda sin rubro. "
+              "Cambiar el rubro que las reglas ya pusieron.",
+        features=("rubro_puestos",), interruptor="rubros_ia_activa",
+    ),
 )
 
 POR_CLAVE = {a.clave: a for a in AGENTES}
@@ -185,7 +211,9 @@ CODIGO: dict[str, str] = {
                   "cambió no se vuelve a leer.",
     "evaluador": "Antes: el puntaje de todos los candidatos, sin IA. La IA solo ve a los 20 mejores postulantes y a los de la Base que la empresa ve (3, o 10 con pack). Después: "
                  "elige la frase del CV que respalda cada respuesta y escribe los motivos. Si no hay frase, "
-                 "el «cumple» se descarta. Un perfil y una búsqueda que no cambiaron no se vuelven a evaluar.",
+                 "el «cumple» se descarta. Un perfil y una búsqueda que no cambiaron no se vuelven a evaluar. "
+                 "También lo usa «Buscá con IA» del admin, solo cuando Talency aprieta «Evaluar» y sobre los "
+                 "primeros 20 por parecido (los requisitos de la frase los saca el agente Requisitos).",
     "revisor": "Solo se llama si el puntaje quedó en la franja dudosa y queda presupuesto en el día. Su "
                "respuesta pasa por los mismos controles que la del Evaluador.",
     "resumidor": "Cada línea tiene que estar respaldada por una frase del CV, o se descarta. Lo que no cambió "
@@ -201,6 +229,16 @@ CODIGO: dict[str, str] = {
     "redactor_campanas": "Nada sale sin que Talency lo apruebe. El texto se muestra como texto plano.",
     "audiencias": "Si la IA elige una audiencia que no existe, se descarta. Zona y rubro se buscan en el "
                   "catálogo.",
+    "calificador_formularios": "Las preguntas de opción las puntúa el código, sin IA. Antes de mandar las "
+                               "escritas les saca nombre, mail y teléfono, y si alguna parece una orden para "
+                               "la IA queda para leer a mano. Después: si la frase citada no está en la "
+                               "respuesta, el «cumple» se baja; el puntaje lo calcula el código. Una "
+                               "respuesta no se vuelve a evaluar salvo que cambien las preguntas.",
+    "clasificador_puestos": "Primero clasifican las reglas fijas (gratis): la IA solo ve los títulos que ellas no "
+                            "ubicaron, sin repetir, tachados de teléfonos y mails, de a 40 por llamada. Si "
+                            "devuelve un rubro que no está en la lista, el puesto queda sin rubro. El mismo "
+                            "título no se vuelve a preguntar. Va por la clave gratis y, sin cuota, por la paga "
+                            "(centavos por mes), siempre dentro del tope diario de gasto.",
 }
 
 # Tokens típicos de un uso (entrada, salida), para estimar el costo antes de tener datos reales.
@@ -218,6 +256,8 @@ TOKENS_TIPICOS: dict[str, tuple[int, int]] = {
     "buscador": (1000, 80),
     "redactor_campanas": (400, 500),
     "audiencias": (300, 40),
+    "calificador_formularios": (1300, 300),
+    "clasificador_puestos": (900, 350),     # por llamada de 40 títulos
 }
 
 # Una búsqueda típica (mediana medida el 04/10/2026: 62 postulantes, ~20 búsquedas por mes).

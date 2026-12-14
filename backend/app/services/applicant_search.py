@@ -43,7 +43,7 @@ from sqlalchemy import Select, and_, case, exists, func, literal, literal_column
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.candidate import (
-    Availability, CandidateProfile, CandidateSkill, Education, Experience, Gender,
+    Availability, CandidateCvSearch, CandidateProfile, CandidateSkill, Education, Experience, Gender,
 )
 from app.models.ai import JobRecommendation
 from app.models.catalogs import Skill
@@ -159,7 +159,7 @@ def _contiene(expr_normalizada, variants) -> object:
     return or_(*[expr_normalizada.like(f"%{escape_like(v)}%", escape="\\") for v in variants])
 
 
-def _condicion_termino(term: Term, *, parecido: bool):
+def _condicion_termino(term: Term, *, parecido: bool, en_cv: bool = False):
     v = term.variants
     en_experiencia = [
         _contiene(norm(Experience.role_title), v),
@@ -187,12 +187,21 @@ def _condicion_termino(term: Term, *, parecido: bool):
         .join(Skill, Skill.id == CandidateSkill.skill_id)
         .where(CandidateSkill.candidate_id == CandidateProfile.id, _contiene(norm(Skill.name), v))
     )
-    return or_(
+    condiciones = [
         _contiene(_nombre_completo(), v),
         _contiene(norm(CandidateProfile.summary), v),
         _contiene(norm(CandidateProfile.other_skill), v),
         experiencia, estudios, habilidades,
-    )
+    ]
+    if en_cv:
+        condiciones.append(cv_contiene(v))
+    return or_(*condiciones)
+
+
+def cv_contiene(variants):
+    """El texto del PDF del CV (`candidate_cv_search`, sólo para el admin)."""
+    return exists(select(literal(1)).where(
+        CandidateCvSearch.candidate_id == CandidateProfile.id, _contiene(norm(CandidateCvSearch.text), variants)))
 
 
 async def _aparece_literal(db: AsyncSession, base: Select, term: Term) -> bool:
@@ -374,7 +383,8 @@ async def conteos(db: AsyncSession, job_id: uuid.UUID, *, lado: Lado) -> dict:
     }
 
 
-def condiciones_texto(q: str | None) -> list:
+def condiciones_texto(q: str | None, *, en_cv: bool = False) -> list:
     """Las condiciones de texto sin la compuerta del parecido, para listados que no son de una
-    búsqueda (`/admin/candidates`, que busca entre todos los candidatos)."""
-    return [_condicion_termino(term, parecido=False) for term in parse_query(q).terms]
+    búsqueda (`/admin/candidates`, que busca entre todos los candidatos). `en_cv` suma el texto
+    del PDF del CV: sólo para el admin (FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md §3.2)."""
+    return [_condicion_termino(term, parecido=False, en_cv=en_cv) for term in parse_query(q).terms]

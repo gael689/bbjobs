@@ -93,6 +93,12 @@ class Experience(UUIDMixin, Base):
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Rubro del puesto (services/rubros.py) y el título con que se calculó: si cambia, se recalcula.
+    industry_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("industries.id", ondelete="SET NULL"), nullable=True)
+    industry_from_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Título con el que ya se le preguntó a la IA el rubro (services/ai/rubros_ia.py): igual a
+    # `role_title` = no se vuelve a preguntar, haya o no devuelto un rubro.
+    industry_ai_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
 class EducationLevel(str, enum.Enum):
     secundario = "secundario"
@@ -144,3 +150,20 @@ class Language(UUIDMixin, Base):
     candidate_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("candidate_profiles.id", ondelete="CASCADE"), nullable=False)
     language_name: Mapped[str] = mapped_column(String(100), nullable=False)
     level: Mapped[LanguageLevel] = mapped_column(String(50), nullable=False)
+
+
+class CandidateCvSearch(Base):
+    """Texto del CV para el buscador del admin (FORMULARIOS-Y-BUSCADOR-TALENCY-PLAN.md §3.2).
+
+    Se extrae en el servidor, sin IA, para **todos** los candidatos con CV (decisión de Gael del
+    10/12/2026): no depende de la privacidad 3.0 ni se borra con la oposición a la IA, porque no
+    sale de BBJobs. Va anonimizado igual que el de la IA (`redact`): para buscar por nombre está
+    el perfil. Lo ve sólo el admin. `source_hash` = hash de la URL del CV: si cambia, se relee."""
+    __tablename__ = "candidate_cv_search"
+
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("candidate_profiles.id", ondelete="CASCADE"), primary_key=True)
+    source_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    extracted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

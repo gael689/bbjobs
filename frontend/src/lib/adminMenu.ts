@@ -4,6 +4,7 @@ import {
   MegaphoneIcon, DocumentMagnifyingGlassIcon, BuildingStorefrontIcon, PresentationChartLineIcon,
   BoltIcon, InboxArrowDownIcon, PaperAirplaneIcon, HeartIcon, AtSymbolIcon,
   CpuChipIcon, UserGroupIcon, AdjustmentsHorizontalIcon, ListBulletIcon, PencilSquareIcon, RocketLaunchIcon,
+  ClipboardDocumentListIcon,
 } from "@heroicons/react/24/outline";
 
 /**
@@ -44,7 +45,9 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     links: [
       { href: "/dashboard/admin/empresas", label: "Empresas", icon: BuildingOffice2Icon, desc: "Verificar, rechazar o suspender empresas." },
       { href: "/dashboard/admin/candidatos", label: "Candidatos", icon: UsersIcon, desc: "Todos los perfiles de postulantes." },
+      { href: "/dashboard/admin/buscar-con-ia", label: "Buscá con IA", icon: SparklesIcon, desc: "Describí a quién buscás y la IA ordena toda la base." },
       { href: "/dashboard/admin/busquedas", label: "Búsquedas y postulantes", icon: BriefcaseIcon, desc: "Aprobar búsquedas y ver sus postulantes." },
+      { href: "/dashboard/admin/formularios", label: "Formularios", icon: ClipboardDocumentListIcon, desc: "Preguntas por búsqueda, link para compartir y respuestas ordenadas." },
       { href: "/dashboard/admin/mensajes", label: "Mensajes", icon: ChatBubbleLeftRightIcon, desc: "Contacto, arrepentimientos y problemas reportados." },
       { href: "/dashboard/admin/notificaciones", label: "Notificaciones", icon: BellIcon, desc: "Tus avisos dentro del panel." },
     ],
@@ -69,7 +72,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { href: `${MAILS}/salud`, label: "Salud de los mails", icon: HeartIcon, desc: "Rebotes, quejas y dominios verificados.", exact: true },
       { href: IA, label: "Panorama de la IA", icon: BoltIcon, desc: "Estado, rendimiento y gasto de la IA.", exact: true },
       { href: `${IA}/actividad`, label: "Actividad y acciones", icon: ListBulletIcon, desc: "Qué hizo la IA y lanzarla a mano.", exact: true },
-      { href: `${IA}/agentes`, label: "Todos los agentes", icon: UserGroupIcon, desc: "Los 11 agentes de IA, qué hace cada uno y cuánto gasta.", exact: true },
+      { href: `${IA}/agentes`, label: "Todos los agentes", icon: UserGroupIcon, desc: "Los 12 agentes de IA, qué hace cada uno y cuánto gasta.", exact: true },
       { href: "/dashboard/admin/modulos", label: "Interruptores", icon: AdjustmentsHorizontalIcon, desc: "Prender y apagar mails, IA y Revisión de CV." },
     ],
   },
