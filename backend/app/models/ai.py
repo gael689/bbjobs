@@ -240,3 +240,24 @@ class TalentSearchEval(UUIDMixin, Base):
     reasons: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class AdminAiVote(UUIDMixin, Base):
+    """«Está bien / No va» de Talency sobre un perfil que ordenó la IA (migración d3f5a7b9c1e2).
+    Es la vara para medir y ajustar la IA: guarda el puntaje y el puesto que tenía al votar.
+    No toca el 👍/👎 de la empresa (`JobRecommendation.feedback`). Dato de una persona: entra en la
+    oposición a la IA y en el borrado de cuenta (opt_out.CANDIDATE_AI_MODELS)."""
+    __tablename__ = "admin_ai_votes"
+    __table_args__ = (UniqueConstraint("context_key", "candidate_id", name="uq_admin_ai_votes_context_candidate"),)
+
+    context_key: Mapped[str] = mapped_column(String(80), nullable=False)   # job:<id> | search:<hash>
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("candidate_profiles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    label: Mapped[str] = mapped_column(Text, nullable=False)   # título de la búsqueda o la frase (se borran antes)
+    vote: Mapped[int] = mapped_column(SmallInteger, nullable=False)        # 1 | -1
+    reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    evaluated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

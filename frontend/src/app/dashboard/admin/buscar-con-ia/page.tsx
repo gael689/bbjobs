@@ -7,6 +7,7 @@ import {
   SparklesIcon, UserCircleIcon,
 } from "@heroicons/react/24/outline";
 import CandidateProfileModal from "@/components/dashboard/CandidateProfileModal";
+import { BotonesVoto, ProgresoVotos, useVotos } from "@/components/admin-ia/VotoIA";
 import WhatsAppButton from "@/components/ui/WhatsAppButton";
 import { abrirCv } from "@/lib/cv";
 import { BUSQUEDAS_RAPIDAS } from "@/lib/busquedasRapidas";
@@ -70,6 +71,8 @@ export default function BuscarConIaPage() {
   const [conCv, setConCv] = useState(false);
   const [perfil, setPerfil] = useState<CandidateFullProfile | null>(null);
   const [cargandoPerfil, setCargandoPerfil] = useState(false);
+
+  const { votos, votar, error: errorVoto } = useVotos(datos ? { query_hash: datos.query_hash } : null);
 
   const filtros = { zone_id: zona || undefined, has_cv: conCv };
 
@@ -244,10 +247,12 @@ export default function BuscarConIaPage() {
             )}
           </div>
 
+          <ProgresoVotos ids={datos.results.filter(r => !r.ai_excluded).map(r => r.candidate_id)} votos={votos} error={errorVoto} />
+
           <div className="bg-white border border-[#DDE3EC] rounded-2xl divide-y divide-[#DDE3EC]/60 overflow-hidden">
             {datos.results.length === 0 ? (
               <p className="p-8 text-center text-sm text-[#64748B]">Nadie coincide. Probá con menos palabras o sacá los filtros.</p>
-            ) : datos.results.map(r => (
+            ) : datos.results.map((r, i) => (
               <div key={r.candidate_id} className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-[#1C2230] flex-1 min-w-[10rem]">{r.name || "Sin nombre"}</span>
@@ -287,6 +292,12 @@ export default function BuscarConIaPage() {
                     </a>
                   )}
                 </div>
+                {!r.ai_excluded && (
+                  <div className="mt-2">
+                    <BotonesVoto voto={votos.find(v => v.candidate_id === r.candidate_id)}
+                      onVotar={(vote, reason) => votar(r.candidate_id, vote, i + 1, reason)} />
+                  </div>
+                )}
                 {r.evaluation?.status === "done" && (
                   <details className="mt-2">
                   <summary className="cursor-pointer text-xs font-bold text-[#64748B]">Qué cumple, según la IA</summary>

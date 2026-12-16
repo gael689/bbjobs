@@ -220,3 +220,27 @@ async def test_apagado_o_sin_admin(maker, client):
         u = await db.get(User, gente["cajera"].user_id)
     client.sesion.user = u
     assert (await client.post("/api/v1/admin/ai/talent-search", json={"q": "contador"})).status_code == 403
+
+
+async def test_talency_vota_en_la_app(maker, client):
+    admin, gente, tag = await _world(maker)
+    await _switch(maker, True)
+    client.sesion.user = admin
+    d = (await client.post("/api/v1/admin/ai/talent-search", json={"q": f"placas {tag}"})).json()
+    cid = str(gente["tecnico"].id)
+    voto = {"query_hash": d["query_hash"], "candidate_id": cid, "vote": -1, "reason": "experiencia", "position": 1}
+    r = await client.put("/api/v1/admin/ai/votes", json=voto)
+    assert r.status_code == 200, r.text
+    assert r.json() == [{"candidate_id": cid, "vote": -1, "reason": "experiencia"}]
+    r = await client.put("/api/v1/admin/ai/votes", json={**voto, "vote": 1})   # cambia, no duplica
+    assert r.json() == [{"candidate_id": cid, "vote": 1, "reason": None}]
+    assert (await client.get("/api/v1/admin/ai/votes/summary")).json()["up"] >= 1
+    async with maker() as db:                                                  # oposición: se borra
+        await set_opt_out(db, await db.get(CandidateProfile, gente["tecnico"].id), True)
+        await db.commit()
+    assert (await client.get(f"/api/v1/admin/ai/votes?query_hash={d['query_hash']}")).json() == []
+    assert (await client.put("/api/v1/admin/ai/votes", json=voto)).status_code == 409
+    async with maker() as db:
+        u = await db.get(User, gente["cajera"].user_id)
+    client.sesion.user = u
+    assert (await client.put("/api/v1/admin/ai/votes", json=voto)).status_code == 403

@@ -13,6 +13,7 @@ import {
   Aviso, Confirmar, MOTIVOS, Spinner, fecha, usd, useFichaCandidato,
   type BusquedaIA, type DetalleBusqueda, type RecomendadoAdmin, type Requisito, type Veredicto,
 } from "./comun";
+import { BotonesVoto, ProgresoVotos, useVotos, type Voto } from "./VotoIA";
 import { NivelChip, PuntajeAnillo, RequisitosBarra, SinEvaluarChip, type Umbrales } from "@/components/recomendados/Visual";
 
 const VEREDICTO: Record<Veredicto, { simbolo: string; label: string; cls: string }> = {
@@ -34,7 +35,8 @@ function Chip({ children, tono = "neutro" }: { children: React.ReactNode; tono?:
   return <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${cls}`}>{children}</span>;
 }
 
-function FilaRecomendado({ r, requisitos, jobId, umbrales, onFicha, onReleerCv }: {
+function FilaRecomendado({ r, requisitos, jobId, umbrales, onFicha, onReleerCv, voto, onVotar }: {
+  voto?: Voto; onVotar: (vote: 1 | -1 | 0, reason?: string) => void;
   r: RecomendadoAdmin; requisitos: Requisito[]; jobId: string; umbrales: Umbrales;
   onFicha: (id: string) => void; onReleerCv: (r: RecomendadoAdmin) => void;
 }) {
@@ -114,6 +116,8 @@ function FilaRecomendado({ r, requisitos, jobId, umbrales, onFicha, onReleerCv }
         </div>
       </div>
 
+      {r.candidate_id && <div className="mt-2"><BotonesVoto voto={voto} onVotar={onVotar} /></div>}
+
       {r.alerts.length > 0 && (
         <div className="mt-2 flex items-start gap-2 text-sm text-[#5C3B22] bg-[#F7EFE9] border border-[#D4B7A2] rounded-xl px-3 py-2">
           <ExclamationTriangleIcon className="w-4 h-4 shrink-0 mt-0.5" />
@@ -186,6 +190,7 @@ function DetalleRecomendados({ jobId, onVolver }: { jobId: string; onVolver: () 
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ tono: "ok" | "error"; texto: string } | null>(null);
   const ficha = useFichaCandidato();
+  const { votos, votar, error: errorVoto } = useVotos({ job_id: jobId });
 
   const cargar = useCallback(async () => {
     try {
@@ -312,13 +317,16 @@ function DetalleRecomendados({ jobId, onVolver }: { jobId: string; onVolver: () 
             </div>
           ) : (
             <>
+              <ProgresoVotos ids={d.applicants.flatMap(r => r.candidate_id ? [r.candidate_id] : [])} votos={votos} error={errorVoto} />
               <h3 className="font-display font-bold text-lg text-[#1C2230] mb-2">Postulantes ({d.applicants.length})</h3>
               <div className="bg-white border border-[#DDE3EC] rounded-2xl divide-y divide-[#DDE3EC]/60 overflow-hidden mb-8 shadow-sm">
                 {d.applicants.length === 0 ? (
                   <p className="p-8 text-center text-[#1C2230]">Esta búsqueda todavía no tiene postulantes.</p>
-                ) : d.applicants.map(r => (
+                ) : d.applicants.map((r, i) => (
                   <FilaRecomendado key={r.candidate_ref} r={r} requisitos={d.requirements} jobId={d.job.id} umbrales={d.thresholds}
-                                   onFicha={ficha.abrir} onReleerCv={x => setConfirmar({ tipo: "cv", r: x })} />
+                                   onFicha={ficha.abrir} onReleerCv={x => setConfirmar({ tipo: "cv", r: x })}
+                                   voto={votos.find(v => v.candidate_id === r.candidate_id)}
+                                   onVotar={(vote, reason) => votar(r.candidate_id!, vote, i + 1, reason)} />
                 ))}
               </div>
               <h3 className="font-display font-bold text-lg text-[#1C2230] mb-1">De la Base de Talento ({d.talent.length})</h3>
@@ -328,9 +336,11 @@ function DetalleRecomendados({ jobId, onVolver }: { jobId: string; onVolver: () 
               <div className="bg-white border border-[#DDE3EC] rounded-2xl divide-y divide-[#DDE3EC]/60 overflow-hidden shadow-sm">
                 {d.talent.length === 0 ? (
                   <p className="p-8 text-center text-[#1C2230]">No hay perfiles de la Base de Talento para esta búsqueda.</p>
-                ) : d.talent.map(r => (
+                ) : d.talent.map((r, i) => (
                   <FilaRecomendado key={r.candidate_ref} r={r} requisitos={d.requirements} jobId={d.job.id} umbrales={d.thresholds}
-                                   onFicha={ficha.abrir} onReleerCv={x => setConfirmar({ tipo: "cv", r: x })} />
+                                   onFicha={ficha.abrir} onReleerCv={x => setConfirmar({ tipo: "cv", r: x })}
+                                   voto={votos.find(v => v.candidate_id === r.candidate_id)}
+                                   onVotar={(vote, reason) => votar(r.candidate_id!, vote, i + 1, reason)} />
                 ))}
               </div>
             </>

@@ -6,7 +6,7 @@ from app.models.company import CompanyProfile, CompanyVerificationDocument, Veri
 from app.models.candidate import CandidateCvSearch, CandidateProfile, Experience, Education, CandidateSkill, Language, EducationLevel, LanguageLevel
 from app.models.job import JobPosting, JobPostingSkill, Application, JobPostingModality, JobPostingStatus, ApplicationStatus
 from app.models.ai import AiUsageLog, CandidateAiIndex, CandidateChunk, CandidateCvText, JobAiProfile, JobRecommendation, JobRequirementVector, RecommendationRefresh
-from app.models.ai import AiRecomputeQueue, CandidateSummary, JobPostingVector, AiActivityLog, TalentSearch, TalentSearchEval
+from app.models.ai import AiRecomputeQueue, CandidateSummary, JobPostingVector, AiActivityLog, TalentSearch, TalentSearchEval, AdminAiVote
 from app.models.prospect import Prospect, ProspectEmail, ProspectEvent, ProspectSync, ProspectStage
 from app.models.payment import Plan, Subscription, JobFeature, Payment, MercadoPagoWebhookEvent, SubscriptionStatus, JobFeatureStatus, PaymentType, CvReviewOrder, CvReviewStatus
 from app.models.email import (

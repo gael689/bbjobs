@@ -68,9 +68,11 @@ export default function AdminInicioPage() {
   const [v, setV] = useState<Vivo>(VACIO);
   const [busqueda, setBusqueda] = useState("");
   const router = useRouter();
+  const [votos, setVotos] = useState<{ total: number; up: number; down: number } | null>(null);
 
   useEffect(() => {
     const poner = (parcial: Partial<Vivo>) => setV(prev => ({ ...prev, ...parcial }));
+    api.get<{ total: number; up: number; down: number }>("/admin/ai/votes/summary").then(r => setVotos(r.data)).catch(() => {});
     api.get<Metrics>("/admin/dashboard").then(r => poner({ metrics: r.data })).catch(() => {});
     api.get<{ status: string }[]>("/admin/cv-reviews")
       .then(r => poner({ revisionesPorAtender: r.data.filter(o => o.status === "paid" || o.status === "in_progress").length }))
@@ -137,6 +139,23 @@ export default function AdminInicioPage() {
           </Link>
         ))}
       </nav>
+
+      {votos && (
+        <div className="flex flex-wrap items-center gap-3 bg-[#E6F4F7] border border-[#9ED4DF] rounded-2xl px-5 py-3 mb-6">
+          <p className="flex-1 min-w-[14rem] text-sm text-[#1C2230]">
+            <strong>Afiná la IA:</strong> marcá «Está bien» o «No va» en los resultados.{" "}
+            {votos.total ? `Llevás ${votos.total} marcados (${votos.up} bien, ${votos.down} no).` : "Todavía no marcaste ninguno."}
+          </p>
+          <Link href="/dashboard/admin/ia/recomendados"
+            className="text-sm font-bold bg-[#1E8EA3] text-white rounded-xl px-4 py-2 hover:bg-[#187B8E]">
+            Marcar recomendados
+          </Link>
+          <Link href="/dashboard/admin/buscar-con-ia"
+            className="text-sm font-bold text-[#187B8E] bg-white border border-[#9ED4DF] rounded-xl px-4 py-2 hover:bg-[#FAFBFD]">
+            Buscar y marcar
+          </Link>
+        </div>
+      )}
 
       {total > 0 && (
         <div
