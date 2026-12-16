@@ -1,5 +1,9 @@
 """Ingesta de CVs (Secure External Ingestion, nivel B) y redacción de datos personales."""
+import io
+import shutil
+
 import pytest
+from PIL import Image, ImageDraw, ImageFont
 
 from app.services.ai.ingest import detect_injection, extract_cv_text, sanitize_text
 from app.services.ai.redact import TOKEN, cuit_is_valid, leaks, redact
@@ -201,3 +205,16 @@ def test_work_dates_and_years_of_experience_are_kept():
 
 def test_leaks_detects_what_slipped():
     assert "mail" in leaks("escribime a ana@x.com", known_names=[], known_phones=[], known_emails=["ana@x.com"])
+
+
+@pytest.mark.skipif(shutil.which("tesseract") is None, reason="sin tesseract")
+def test_scanned_cv_is_read_with_ocr():
+    img = Image.new("L", (1240, 900), 255)
+    draw = ImageDraw.Draw(img)
+    fuente = ImageFont.load_default(size=40)
+    for i in range(8):
+        draw.text((60, 60 + i * 80), "Electromechanical technician with welding experience", font=fuente, fill=0)
+    buf = io.BytesIO()
+    img.save(buf, "PDF", resolution=150)
+    out = extract_cv_text(buf.getvalue())
+    assert out.status == "ok" and "welding" in out.text.lower() and "leído con OCR" in out.notes

@@ -40,6 +40,7 @@ RECOMMENDED_THRESHOLD = 70
 NEW_FIT_THRESHOLD = 82  # 80 → 82 el 09/11: con los arreglos de 2.1-2.2 los puntajes suben; mantiene la proporción de avisos
 NEW_FIT_MIN_COVERAGE = 0.5
 EXCLUDING_FAIL_CAP = 49
+UNEVALUATED_CAP = RECOMMENDED_THRESHOLD - 1   # sin evaluar por la IA: nunca «recomendado»
 MIN_APPLICABLE_WEIGHT = 45  # ver hybrid_score; 60 → 45 el 11/11 con la zona en 5: habilidades requeridas + modalidad
 
 

@@ -56,8 +56,8 @@ export default function PrivacidadV3() {
               <li>
                 <strong>nos diste tu consentimiento</strong> al aceptar esta política. La Base de Talento y los mails de
                 novedades tienen su propio consentimiento, aparte. El uso de tu perfil en las recomendaciones con
-                inteligencia artificial y el aviso de que estás en otro proceso se apoyan en el consentimiento que das al
-                aceptar esta versión, y te podés oponer cuando quieras desde Mi cuenta;
+                inteligencia artificial se apoya en el consentimiento que das al registrarte; el aviso de que estás en otro
+                proceso, en el que das al aceptar esta versión. A las dos cosas te podés oponer cuando quieras desde Mi cuenta;
               </li>
               <li>son <strong>necesarios para prestarte el servicio</strong> que pediste (publicar búsquedas, postularte, cobrar un pago, avisarte de tus postulaciones);</li>
               <li>o porque <strong>una ley nos obliga</strong> a guardarlos (por ejemplo, los registros contables de los pagos).</li>
@@ -197,8 +197,9 @@ export default function PrivacidadV3() {
                 dato escrito de forma poco común: por eso no te pedimos ni necesitamos que pongas datos sensibles en el CV.
               </p>
               <p>
-                <strong>Sólo con tu aceptación:</strong> la inteligencia artificial procesa únicamente los perfiles de quienes
-                aceptaron esta versión de la política.
+                <strong>A quiénes alcanza:</strong> la inteligencia artificial procesa los perfiles de las personas registradas
+                en BBJobs. Si no querés, te podés oponer desde Mi cuenta: tu perfil deja de pasar por la IA y se borra lo
+                que ya había calculado.
               </p>
               <p><strong>Tus derechos sobre esto:</strong></p>
               <ul className="list-disc pl-5 space-y-1">

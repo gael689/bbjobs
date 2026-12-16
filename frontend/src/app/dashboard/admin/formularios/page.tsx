@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { cargarTodasLasPaginas } from "@/hooks/useListaPaginada";
 import PanelFormulario from "@/components/formularios/PanelFormulario";
-import { ETIQUETA_EN_DESARROLLO } from "@/lib/modulos";
 
 interface JobOpcion {
   id: string;
@@ -37,12 +36,7 @@ function Formularios() {
 
   return (
     <div className="px-4 sm:px-6 py-8 max-w-4xl">
-      <div className="flex items-center gap-2 mb-1">
-        <h1 className="text-2xl font-display font-bold text-[#1C2230]">Formularios por búsqueda</h1>
-        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E6F4F7] text-[#187B8E]">
-          {ETIQUETA_EN_DESARROLLO}
-        </span>
-      </div>
+      <h1 className="text-2xl font-display font-bold text-[#1C2230] mb-1">Formularios por búsqueda</h1>
       <p className="text-[#64748B] text-sm mb-6">
         En lugar del formulario de Google: preguntas por búsqueda, un link para compartir y las
         respuestas ordenadas (las de opción, con puntaje; las escritas, con ayuda de la IA).

@@ -6,9 +6,10 @@ el sistema ordena toda la base, no solo a quienes se postularon. Tres pasos, de 
 1. **Requisitos** (agente Requisitos, sin datos personales: la frase pasa por `scrub_contacto`;
    puede ir por la clave gratis). Se guardan con sus vectores en `talent_searches`: la misma frase
    no se paga dos veces.
-2. **Parecido** (sin llamadas por candidato): pgvector compara cada requisito con los fragmentos
-   ya indexados de cada perfil. Solo entran perfiles que aceptaron la privacidad 3.0 y no se
-   opusieron a la IA (los mismos que el índice); el resto se busca con el buscador de texto.
+2. **Parecido y texto** (sin llamadas por candidato): pgvector compara cada requisito con los
+   fragmentos indexados de cada perfil, y en paralelo se busca la frase en el perfil y el texto del CV
+   de **toda la base** (también quien se opuso a la IA o todavía no está indexado). Es el buscador
+   general de Talency (pedido de Eugenia, 16/12/2026).
 3. **Evaluador**, solo cuando Talency aprieta «Evaluar con IA» y sobre los primeros 20: mismo
    agente y mismos controles que en Recomendados (cita literal, sin nombres). Clave paga. Con
    tope de gasto del día y caché por (frase, candidato, ficha).
@@ -31,6 +32,7 @@ from app.core.legal import accepted_ai_terms
 from app.integrations.gemini_client import AIError, AIProvider
 from app.models.ai import CandidateAiIndex, CandidateChunk, TalentSearch, TalentSearchEval
 from app.models.candidate import CandidateProfile
+from app.services.applicant_search import condiciones_texto
 from app.services.ai import requirements as reqs
 from app.services.ai import rerank, scoring
 from app.services.ai.pipeline import budget_left, load_candidates, log_usage
@@ -39,7 +41,7 @@ from app.services.job_search import normalize_text
 
 logger = structlog.get_logger("app.services.ai.buscador_talency")
 
-MAX_RESULTADOS = 50
+MAX_RESULTADOS = 200
 MAX_EVALUAR = 20
 FRAGMENTOS_POR_REQUISITO = 2
 MAX_FRAGMENTOS = 8
@@ -91,26 +93,48 @@ async def interpretar(db: AsyncSession, provider: AIProvider, frase: str) -> Tal
     return await db.get(TalentSearch, h, populate_existing=True)
 
 
-async def ranking(db: AsyncSession, busqueda: TalentSearch, limit: int = MAX_RESULTADOS) -> list[dict]:
-    """Los perfiles más parecidos: promedio, sobre los requisitos, del mejor coseno entre sus
-    fragmentos. Un requisito sin ningún fragmento parecido suma 0."""
+def _filtros(zone_id: uuid.UUID | None, con_cv: bool) -> list:
+    out = [CandidateProfile.deleted_at.is_(None)]
+    if zone_id is not None:
+        out.append(CandidateProfile.location_zone_id == zone_id)
+    if con_cv:
+        out.append(CandidateProfile.cv_file_url.is_not(None))
+    return out
+
+
+async def _parecidos(db: AsyncSession, busqueda: TalentSearch, filtros: list) -> dict[uuid.UUID, float]:
+    """Promedio, sobre los requisitos, del mejor coseno entre los fragmentos de cada perfil. Un
+    requisito sin ningún fragmento parecido suma 0."""
     if not busqueda.vectors:
-        return []
+        return {}
     modelo = settings.GEMINI_EMBEDDING_MODEL
-    por_candidato: dict[uuid.UUID, dict[str, float]] = {}
-    for rid, vec in busqueda.vectors.items():
+    suma: dict[uuid.UUID, float] = {}
+    for vec in busqueda.vectors.values():
         sim = (1 - CandidateChunk.embedding.cosine_distance(vec))
         filas = (await db.execute(
             select(CandidateChunk.candidate_id, func.max(sim))
             .join(CandidateProfile, CandidateProfile.id == CandidateChunk.candidate_id)
-            .where(CandidateChunk.model == modelo, elegibles())
+            .where(CandidateChunk.model == modelo, elegibles(), *filtros)
             .group_by(CandidateChunk.candidate_id)
         )).all()
         for cid, s in filas:
-            por_candidato.setdefault(cid, {})[rid] = float(s)
-    n = len(busqueda.vectors)
-    puntajes = sorted(((cid, sum(d.values()) / n, d) for cid, d in por_candidato.items()), key=lambda x: -x[1])
-    return [{"candidate_id": cid, "similarity": round(s, 4), "per_requirement": d} for cid, s, d in puntajes[:limit]]
+            suma[cid] = suma.get(cid, 0.0) + float(s)
+    return {cid: s / len(busqueda.vectors) for cid, s in suma.items()}
+
+
+async def ranking(db: AsyncSession, busqueda: TalentSearch, *, zone_id: uuid.UUID | None = None,
+                  con_cv: bool = False, limit: int = MAX_RESULTADOS) -> tuple[list[dict], int]:
+    """(perfiles ordenados, cuántos nombran la frase en toda la base). Primero los que la nombran
+    en el perfil o el CV, ordenados por parecido; después los parecidos por IA."""
+    filtros = _filtros(zone_id, con_cv)
+    sims = await _parecidos(db, busqueda, filtros)
+    condiciones = condiciones_texto(busqueda.phrase, en_cv=True)
+    texto = set((await db.execute(
+        select(CandidateProfile.id).where(*filtros, *condiciones)
+        .order_by(CandidateProfile.created_at.desc(), CandidateProfile.id))).scalars().all()) if condiciones else set()
+    orden = sorted(set(sims) | texto, key=lambda c: (c not in texto, -sims.get(c, -1.0), str(c)))
+    return ([{"candidate_id": c, "similarity": round(sims[c], 4) if c in sims else None, "in_text": c in texto}
+             for c in orden[:limit]], len(texto))
 
 
 async def evaluar(db: AsyncSession, provider: AIProvider, busqueda: TalentSearch,
@@ -176,7 +200,12 @@ async def evaluar(db: AsyncSession, provider: AIProvider, busqueda: TalentSearch
 
 async def _fragmentos(db: AsyncSession, cid: uuid.UUID, busqueda: TalentSearch) -> list[rerank.Fragment]:
     """Los fragmentos del perfil más parecidos a cada requisito (como en Recomendados)."""
-    elegidos: list[str] = []
+    # El perfil y la formación van siempre (como en Recomendados).
+    elegidos: list[str] = list((await db.execute(
+        select(CandidateChunk.text).where(
+            CandidateChunk.candidate_id == cid, CandidateChunk.model == settings.GEMINI_EMBEDDING_MODEL,
+            CandidateChunk.kind.in_(("perfil", "formacion")))
+        .order_by(CandidateChunk.kind.desc()))).scalars().all())
     for vec in busqueda.vectors.values():
         filas = (await db.execute(
             select(CandidateChunk.text).where(CandidateChunk.candidate_id == cid,

@@ -51,7 +51,6 @@ from app.services.email.policy import AR_TZ, local_day_start
 
 logger = structlog.get_logger("app.services.ai.pipeline")
 
-RERANK_TOP = 30
 # Lugares reservados dentro de los 30 (plan final §2.3): con 62 postulantes de mediana, la Base de
 # Talento no entraba nunca a la evaluación con IA. Si un grupo no llena los suyos, los usa el otro.
 RERANK_TOP_APPLICANTS = settings.AI_RERANK_TOP_APPLICANTS
@@ -384,6 +383,14 @@ async def _chunks_for(db: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID,
     return out
 
 
+def with_base_fragments(chunks: list, chosen: list[int], limit: int) -> list[int]:
+    """El perfil (zona, disponibilidad, movilidad) y la formación van siempre al Evaluador: por
+    parecido solían quedar afuera y el requisito salía «sin datos»."""
+    base = [i for i, c in enumerate(chunks) if c[0] in ("perfil0", "formacion0")]
+    rest = [i for i in (chosen or range(len(chunks))) if i not in base]
+    return (base + rest)[:limit]
+
+
 def rerank_candidates(applicants_ranked: list, talent_ranked: list, talent_top: int = RERANK_TOP_TALENT) -> set:
     """Quiénes pasan por la IA: los mejores 20 postulantes y, de la Base, sólo los que la empresa
     puede ver (`talent_top`: 3 sin pack, 10 con pack; cada lista ya viene ordenada por puntaje
@@ -561,7 +568,7 @@ async def _compute_recommendations(
                     for i in tops[cid].get(rid, []):
                         if i not in chosen:
                             chosen.append(i)
-                chosen = (chosen or list(range(len(cand_chunks))))[:MAX_FRAGMENTS]
+                chosen = with_base_fragments(cand_chunks, chosen, MAX_FRAGMENTS)
                 fragments = [rerank.Fragment(f"f{n + 1}", cand_chunks[i][1]) for n, i in enumerate(chosen)]
                 ref = "#" + hashlib.sha256(f"{job.id}:{cid}".encode()).hexdigest()[:6].upper()
                 ask = dict(
@@ -622,6 +629,10 @@ async def _compute_recommendations(
                 evals = [scoring.RequirementEval(**e) for e in req_evals]
                 reasons = rerank.reasons_from_evals(evals, {r.id: r for r in ctx.requirements})
         final = _score(row, req_evals)
+        # Con la IA evaluando, quien todavía no pasó por el Evaluador no puede figurar como
+        # «recomendado»: con sólo el puntaje híbrido quedaba por encima de los ya evaluados.
+        if rerank_enabled and provider is not None and ctx.requirements and status != "done":
+            final = min(final, scoring.UNEVALUATED_CAP)
         values = dict(
             source=row["source"], hybrid_fit=row["hybrid"].fit, coverage=row["hybrid"].coverage,
             semantic_pct=row["semantic_pct"], criteria=row["hybrid"].criteria, req_evals=req_evals,
@@ -645,7 +656,7 @@ async def _compute_recommendations(
 
 # ── CV ──────────────────────────────────────────────────────────────────────────────────
 
-EXTRACT_TIMEOUT_SECONDS = 10
+EXTRACT_TIMEOUT_SECONDS = 75   # incluye el OCR de un CV escaneado
 
 
 async def refresh_cv_text(db: AsyncSession, candidate: CandidateProfile, email: str | None, fetch) -> str:

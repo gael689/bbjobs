@@ -11,12 +11,14 @@ Hay dos textos vivos:
   de "está en otro proceso". Rige **sólo con la compuerta abierta** (el frontend la muestra con
   `NEXT_PUBLIC_MODULOS_NUEVOS=true`), así que abrir la compuerta pide la re-aceptación a todos.
 
-Lo nuevo que se apoya en el consentimiento de la 3.0 (la IA y el aviso de otro proceso) **sólo se
-aplica a quien la aceptó**: `accepted_ai_terms` es ese filtro (Ley 25.326, art. 5 y 11).
+**La IA usa a todas las cuentas** (regla de Gael, 16/12/2026): todos aceptan al registrarse, también
+quienes aceptaron una versión anterior. La única exclusión es la oposición desde Mi cuenta
+(`ai_opt_out_at`), que cada consulta filtra aparte. El aviso de "está en otro proceso" (un dato que
+ve otra empresa) sigue pidiendo la 3.0: `accepted_v3_terms`.
 """
 from datetime import date
 
-from sqlalchemy import and_, exists
+from sqlalchemy import and_, exists, true
 
 from app.core.features import new_modules_enabled
 
@@ -24,9 +26,9 @@ LEGAL_VERSION_BASE = "2.0"
 LEGAL_VIGENTE_DESDE_BASE = date(2026, 10, 6)
 LEGAL_VERSION_MODULOS = "3.0"
 LEGAL_DOCUMENTS = ("terminos", "privacidad")
-# Versiones que informan y piden consentimiento para la IA. Al publicar una 3.1, 4.0, etc. que lo
+# Versiones que nombran la IA y el aviso de otro proceso. Al publicar una 3.1, 4.0, etc. que lo
 # siga incluyendo, se suma acá.
-AI_CONSENT_VERSIONS = (LEGAL_VERSION_MODULOS,)
+V3_VERSIONS = (LEGAL_VERSION_MODULOS,)
 
 
 def current_version() -> str:
@@ -43,11 +45,17 @@ def current_vigente_desde() -> date:
 
 
 def accepted_ai_terms(user_id_column):
-    """Condición SQL: el usuario de `user_id_column` aceptó una versión de privacidad que informa la IA."""
+    """Condición SQL de quién puede pasar por la IA: toda cuenta (ver arriba). Queda como único
+    lugar donde se decide, para no tocar cada consulta si la regla cambia."""
+    return true()
+
+
+def accepted_v3_terms(user_id_column):
+    """Condición SQL: el usuario de `user_id_column` aceptó la privacidad 3.0."""
     from app.models.legal import LegalAcceptance
 
     return exists().where(and_(
         LegalAcceptance.user_id == user_id_column,
         LegalAcceptance.document == "privacidad",
-        LegalAcceptance.version.in_(AI_CONSENT_VERSIONS),
+        LegalAcceptance.version.in_(V3_VERSIONS),
     ))

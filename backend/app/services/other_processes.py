@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.legal import accepted_ai_terms
+from app.core.legal import accepted_v3_terms
 from app.models.candidate import CandidateProfile
 from app.models.job import Application, ApplicationStatus, JobPosting
 from app.models.settings import SettingKey
@@ -45,7 +45,7 @@ async def count_other_processes(
     consents = (await db.execute(
         select(CandidateProfile.id).where(
             CandidateProfile.id == candidate_id, CandidateProfile.other_processes_opt_out_at.is_(None),
-            accepted_ai_terms(CandidateProfile.user_id),
+            accepted_v3_terms(CandidateProfile.user_id),
         )
     )).first()
     if consents is None:

@@ -45,6 +45,10 @@ from app.services.email.policy import local_day_start
 from app.services.settings import get_setting, recs_visibles_para_empresas
 
 logger = structlog.get_logger("app.api.recommendations")
+# Los evaluados por la IA primero; después por puntaje.
+EVALUATED_FIRST = ((JobRecommendation.rerank_status == "done").desc(), JobRecommendation.final_score.desc(),
+                   JobRecommendation.computed_at)
+
 router = APIRouter(dependencies=[Depends(require_new_modules)])
 
 DISCLAIMER = ("Orden orientativo calculado con los datos del perfil y del CV. La decisión es siempre "
@@ -209,7 +213,7 @@ async def job_recommendations(
         select(JobRecommendation, CandidateProfile.first_name, CandidateProfile.last_name)
         .join(CandidateProfile, CandidateProfile.id == JobRecommendation.candidate_id)
         .where(JobRecommendation.job_id == job.id)
-        .order_by(JobRecommendation.final_score.desc(), JobRecommendation.computed_at)
+        .order_by(*EVALUATED_FIRST)
     )).all()
     # Sin filas y nunca calculada: se calcula (una vez). Si ya se calculó y no hay nadie (sin
     # postulantes, o todos se opusieron a la IA) o la búsqueda no está activa, no hay nada que
@@ -303,7 +307,7 @@ async def unlock_recommended_free(
     talent_ids = (await db.execute(
         select(JobRecommendation.candidate_id)
         .where(JobRecommendation.job_id == job.id, JobRecommendation.source == "talent")
-        .order_by(JobRecommendation.final_score.desc(), JobRecommendation.computed_at).limit(limit)
+        .order_by(*EVALUATED_FIRST).limit(limit)
     )).scalars().all()
     candidate_id = next((c for c in talent_ids if candidate_ref(company.id, c) == ref), None)
     profile = None
@@ -447,7 +451,7 @@ async def recommendation_summary(
         raise HTTPException(status_code=409, detail="Las recomendaciones no están activas")
     recs = (await db.execute(
         select(JobRecommendation).where(JobRecommendation.job_id == job.id)
-        .order_by(JobRecommendation.final_score.desc(), JobRecommendation.computed_at)
+        .order_by(*EVALUATED_FIRST)
     )).scalars().all()
     target = next((r for r in recs if candidate_ref(company.id, r.candidate_id) == ref), None)
     if target is None:

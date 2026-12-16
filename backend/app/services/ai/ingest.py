@@ -29,6 +29,9 @@ MAX_PDF_BYTES = 5 * 1024 * 1024
 MAX_PAGES = 6
 MAX_CHARS = 12_000          # ~1.500–2.000 palabras: lo que entra a fragmentos
 MIN_TEXT_CHARS = 200        # menos que esto en un PDF con páginas = escaneo (imagen)
+OCR_MAX_PAGES = 3           # CV escaneado: con 3 páginas alcanza y acota la CPU
+OCR_DPI = 200
+OCR_PAGE_TIMEOUT = 20
 TINY_FONT_PT = 2.0
 WHITE_THRESHOLD = 0.95
 
@@ -135,11 +138,41 @@ def extract_cv_text(data: bytes) -> CvExtraction:
 
     out.text = sanitize_text("".join(pieces))
     if len(out.text) < MIN_TEXT_CHARS:
-        out.status = "scanned"
-        out.text = ""
+        leido = sanitize_text(_ocr(data))
+        if len(leido) >= MIN_TEXT_CHARS:
+            out.text = leido
+            out.notes.append("leído con OCR")
+        else:
+            out.status = "scanned"
+            out.text = ""
     if out.hidden_chars_dropped:
         out.notes.append(f"se descartaron {out.hidden_chars_dropped} caracteres ocultos")
     return out
+
+
+def _ocr(data: bytes) -> str:
+    """Texto de un CV escaneado, con Tesseract en el propio servidor (nada sale de BBJobs).
+    Sin Tesseract instalado, o si falla, devuelve "" y el CV queda como "scanned"."""
+    try:
+        import pypdfium2 as pdfium
+        import pytesseract
+
+        lang = "spa" if "spa" in pytesseract.get_languages() else "eng"
+        pdf = pdfium.PdfDocument(data)
+        try:
+            partes = []
+            for i in range(min(len(pdf), OCR_MAX_PAGES)):
+                page = pdf[i]
+                ancho, alto = page.get_size()
+                # Una página gigante armada a propósito no puede pedir gigas de imagen.
+                escala = min(OCR_DPI / 72, 3000 / max(ancho, alto, 1))
+                imagen = page.render(scale=escala, grayscale=True).to_pil()
+                partes.append(pytesseract.image_to_string(imagen, lang=lang, timeout=OCR_PAGE_TIMEOUT))
+        finally:
+            pdf.close()
+        return "\n".join(partes)
+    except Exception:
+        return ""
 
 
 # ── Inyección ───────────────────────────────────────────────────────────────────────────

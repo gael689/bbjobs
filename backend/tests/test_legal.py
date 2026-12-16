@@ -29,7 +29,7 @@ def test_the_v3_text_only_applies_with_the_gate_open(monkeypatch):
     assert legal_core.current_version() == "2.0"
     monkeypatch.setattr(settings, "MODULOS_NUEVOS_ACTIVOS", True)
     assert legal_core.current_version() == "3.0"
-    assert legal_core.current_version() in legal_core.AI_CONSENT_VERSIONS
+    assert legal_core.current_version() in legal_core.V3_VERSIONS
 
 
 def test_onboarding_accepts_without_the_field_for_old_frontends():

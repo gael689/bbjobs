@@ -414,19 +414,31 @@ async def _company_user(maker, company):
         return (await db.execute(select(User).where(User.id == company.user_id))).scalar_one()
 
 
-async def test_without_accepting_the_v3_privacy_the_ai_does_not_touch_the_profile(maker):
+async def test_the_ai_also_covers_who_accepted_an_older_privacy(maker):
+    """Regla de Gael (16/12/2026): todos aceptan al registrarse, la IA usa a todos."""
     companies, job, people = await _world(maker)
     user, profile = people["bueno"]
     async with maker() as db:
         await db.execute(text("DELETE FROM legal_acceptances WHERE user_id = :u"), {"u": user.id})
-        await db.execute(text("INSERT INTO legal_acceptances (id, user_id, document, version) "
-                              "VALUES (gen_random_uuid(), :u, 'privacidad', '2.0')"), {"u": user.id})
         await db.commit()
     await _compute(maker, job.id, FakeAI())
-    assert "bueno" not in await _recs(maker, job.id)
-    assert await _ai_rows(maker, profile.id) == 0
-    async with maker() as db:
-        assert profile.id not in await pipeline.candidates_needing_index(db, 100)
+    assert "bueno" in await _recs(maker, job.id)
+    assert await _ai_rows(maker, profile.id) > 0
+
+
+async def test_without_evaluation_nobody_is_recommended(maker, monkeypatch):
+    """Con la IA evaluando, quien quedó sin pasar por el Evaluador no llega a 70."""
+    companies, job, people = await _world(maker)
+    monkeypatch.setattr(pipeline, "rerank_candidates", lambda *a, **k: set())
+    await _compute(maker, job.id, FakeAI())
+    recs = await _recs(maker, job.id)
+    assert recs and all(r.final_score < 70 for r in recs.values())
+
+
+def test_profile_and_education_always_reach_the_evaluator():
+    chunks = [("cv0", "a", None), ("cv1", "b", None), ("perfil0", "p", None), ("formacion0", "f", None)]
+    assert pipeline.with_base_fragments(chunks, [0, 1], 3) == [2, 3, 0]
+    assert pipeline.with_base_fragments(chunks, [], 8) == [2, 3, 0, 1]
 
 
 # ── Plan final §2.1, §2.2 y §2.4 ────────────────────────────────────────────────────────

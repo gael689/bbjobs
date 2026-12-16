@@ -183,7 +183,7 @@ async def test_ai_opt_out_gets_only_simple_reasons(maker, client):
     assert SECRETO not in r.text
 
 
-async def test_ai_needs_terms_3_and_a_done_evaluation(maker, client):
+async def test_ai_needs_no_opt_out_and_a_done_evaluation(maker, client):
     from sqlalchemy import delete, update
 
     jobs, people, _, _ = await _world(maker)
@@ -197,8 +197,14 @@ async def test_ai_needs_terms_3_and_a_done_evaluation(maker, client):
     keys = [k for k, _ in _mine((await client.get(URL)).json()["items"], jobs)]
     assert "ia_baja" in keys and "ia" in keys     # sin evaluación hecha, manda el simple
 
-    async with maker() as db:   # sin la 3.0 aceptada, la IA no cuenta
+    async with maker() as db:   # sin la 3.0 aceptada la IA cuenta igual (regla del 16/12)
         await db.execute(delete(LegalAcceptance).where(LegalAcceptance.user_id == ana_u.id))
+        await db.commit()
+    assert "ia" in [k for k, _ in _mine((await client.get(URL)).json()["items"], jobs)]
+
+    async with maker() as db:   # con oposición, no
+        await db.execute(update(CandidateProfile).where(CandidateProfile.id == ana.id)
+                         .values(ai_opt_out_at=datetime.now(timezone.utc)))
         await db.commit()
     mine = _mine((await client.get(URL)).json()["items"], jobs)
     assert "ia" not in [k for k, _ in mine] and not any(i["ai_evaluated"] for _, i in mine)

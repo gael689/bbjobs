@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { abrirCv } from "@/lib/cv";
 import {
@@ -115,7 +116,8 @@ export default function AdminCandidatosPage() {
       <h1 className="text-2xl font-display font-bold text-[#1C2230] mb-1">Candidatos</h1>
       <p className="text-[#64748B] text-sm mb-6">
         Todos los candidatos registrados. El buscador mira nombre, puestos, empresas, estudios,
-        habilidades y también el texto del CV.
+        habilidades y también el texto del CV. Para buscar por oficio y ordenar con IA, usá el{" "}
+        <Link href="/dashboard/admin/buscar-con-ia" className="font-bold text-[#187B8E] hover:underline">Buscador general</Link>.
       </p>
 
       {candidates.length > 0 && (

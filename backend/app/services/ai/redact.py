@@ -304,10 +304,10 @@ def leaks(text: str, *, known_names: list[str], known_phones: list[str], known_e
         for part in _name_parts(name):
             if re.search(rf"\b{re.escape(_plain(part))}\b", plain):
                 found.append(f"nombre:{part}")
-    digits = re.sub(r"\D", "", text)
     for phone in known_phones:
         d = re.sub(r"\D", "", phone or "")
-        if len(d) >= 6 and d[-6:] in digits:
+        # Los dígitos seguidos (con separadores): juntar todos los del texto daba falsas alarmas.
+        if len(d) >= 6 and re.search(r"[\s.\-()/]{0,3}".join(d[-6:]), text):
             found.append("telefono")
     for email in known_emails:
         if email and email.lower() in text.lower():

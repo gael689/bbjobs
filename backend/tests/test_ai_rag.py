@@ -322,12 +322,12 @@ def test_the_model_is_never_asked_for_quotes_or_reasons():
 # --- lugares reservados para la Base de Talento en el rerank (plan final §2.3) --------------
 
 def test_rerank_reserves_slots_for_talent():
-    from app.services.ai.pipeline import RERANK_TOP, RERANK_TOP_APPLICANTS, RERANK_TOP_TALENT, rerank_candidates
+    from app.services.ai.pipeline import RERANK_TOP_APPLICANTS, RERANK_TOP_TALENT, rerank_candidates
 
-    applicants = [f"a{i}" for i in range(62)]     # mediana real de postulantes por búsqueda
+    applicants = [f"a{i}" for i in range(90)]
     talent = [f"t{i}" for i in range(30)]
     pool = rerank_candidates(applicants, talent)
-    assert len(pool) == RERANK_TOP
+    assert len(pool) == RERANK_TOP_APPLICANTS + RERANK_TOP_TALENT
     assert pool == set(applicants[:RERANK_TOP_APPLICANTS]) | set(talent[:RERANK_TOP_TALENT])
 
 
@@ -338,8 +338,8 @@ def test_rerank_base_only_what_the_company_sees():
 
     talent = [f"t{i}" for i in range(30)]
     assert rerank_candidates(["a1", "a2"], talent, talent_top=3) == {"a1", "a2", "t0", "t1", "t2"}
-    pool = rerank_candidates([f"a{i}" for i in range(50)], ["t1"], talent_top=3)
-    assert len(pool) == RERANK_TOP_APPLICANTS + 1 and "t1" in pool and "a20" not in pool
+    pool = rerank_candidates([f"a{i}" for i in range(90)], ["t1"], talent_top=3)
+    assert len(pool) == RERANK_TOP_APPLICANTS + 1 and "t1" in pool and f"a{RERANK_TOP_APPLICANTS}" not in pool
     assert rerank_candidates([], []) == set()
 
 

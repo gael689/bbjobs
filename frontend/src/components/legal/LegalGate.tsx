@@ -49,7 +49,7 @@ export default function LegalGate() {
           {LEGAL_ENCABEZADO}. Ahora describen todo lo que hace BBJobs:
         </p>
         {MODULOS_NUEVOS_VISIBLES ? (
-          // 3.0: lo nuevo. La IA y el aviso de otro proceso sólo se aplican a quien la acepta.
+          // 3.0: lo nuevo. El aviso de otro proceso sólo se aplica a quien la acepta; la IA, a toda cuenta.
           <ul className="list-disc pl-5 text-sm text-[#1C2230] space-y-1 mb-4">
             <li>Recomendaciones con inteligencia artificial: siempre decide una persona, tu CV se procesa sin tus datos personales y te podés oponer desde Mi cuenta.</li>
             <li>Los avisos por mail y cómo darte de baja.</li>

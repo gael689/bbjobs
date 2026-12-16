@@ -21,7 +21,7 @@ from app.models.core import User
 
 logger = structlog.get_logger("app.services.cv_search")
 
-EXTRACT_TIMEOUT_SECONDS = 10
+EXTRACT_TIMEOUT_SECONDS = 75   # incluye el OCR de un CV escaneado
 # Por vuelta del scheduler (cada 10 min): ~3.500 CVs se leen en un día sin apurar a Cloudinary.
 BATCH = 30
 

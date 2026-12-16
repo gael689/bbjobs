@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { ArrowRightIcon, ClockIcon } from "@heroicons/react/24/outline";
+import { ArrowRightIcon, ClockIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { ADMIN_GROUPS } from "@/lib/adminMenu";
+import { BUSQUEDAS_RAPIDAS } from "@/lib/busquedasRapidas";
 import type { Metrics } from "./types";
 
 /** Lo que el Inicio pregunta de los módulos nuevos. Cada pedido puede fallar solo (módulo
@@ -64,6 +66,8 @@ function datoDe(href: string, v: Vivo): { texto: string; aviso?: boolean } | nul
 
 export default function AdminInicioPage() {
   const [v, setV] = useState<Vivo>(VACIO);
+  const [busqueda, setBusqueda] = useState("");
+  const router = useRouter();
 
   useEffect(() => {
     const poner = (parcial: Partial<Vivo>) => setV(prev => ({ ...prev, ...parcial }));
@@ -96,6 +100,43 @@ export default function AdminInicioPage() {
     <div className="px-4 sm:px-6 py-8 max-w-6xl">
       <h1 className="text-2xl font-display font-bold text-[#1C2230] mb-1">Inicio</h1>
       <p className="text-[#64748B] text-sm mb-6">Todo BBJobs ordenado por área. Arriba, lo que necesita tu atención hoy.</p>
+
+      <form
+        onSubmit={e => { e.preventDefault(); router.push(`/dashboard/admin/buscar-con-ia?q=${encodeURIComponent(busqueda.trim())}`); }}
+        className="flex flex-col sm:flex-row gap-2 mb-3"
+      >
+        <input value={busqueda} onChange={e => setBusqueda(e.target.value)} minLength={3} required
+          aria-label="Buscar en toda la base"
+          placeholder="Buscar en todos los CVs… ej.: técnico electromecánico"
+          className="flex-1 bg-white border border-[#DDE3EC] rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#1E8EA3]" />
+        <button type="submit"
+          className="inline-flex items-center justify-center gap-2 font-bold bg-[#1E8EA3] text-white rounded-xl px-5 py-3 hover:bg-[#187B8E]">
+          <MagnifyingGlassIcon className="w-5 h-5" /> Buscar
+        </button>
+      </form>
+      <nav aria-label="Búsquedas rápidas" className="flex flex-wrap gap-2 mb-3">
+        {BUSQUEDAS_RAPIDAS.map(frase => (
+          <Link key={frase} href={`/dashboard/admin/buscar-con-ia?q=${encodeURIComponent(frase)}`}
+            className="text-xs font-bold text-[#64748B] bg-white border border-[#DDE3EC] rounded-full px-3 py-1.5 hover:border-[#9ED4DF] hover:text-[#187B8E]">
+            {frase}
+          </Link>
+        ))}
+      </nav>
+      <nav aria-label="Accesos rápidos" className="flex flex-wrap gap-2 mb-6">
+        {[
+          ["/dashboard/admin/candidatos", "Candidatos"],
+          ["/dashboard/admin/busquedas", "Búsquedas y postulantes"],
+          ["/dashboard/admin/empresas", "Empresas"],
+          ["/dashboard/admin/ia/recomendados", "Recomendados"],
+          ["/dashboard/admin/formularios", "Formularios"],
+          ["/dashboard/admin/mensajes", "Mensajes"],
+        ].map(([href, label]) => (
+          <Link key={href} href={href}
+            className="text-sm font-bold text-[#187B8E] bg-white border border-[#9ED4DF] rounded-full px-4 py-1.5 hover:bg-[#E6F4F7]">
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       {total > 0 && (
         <div

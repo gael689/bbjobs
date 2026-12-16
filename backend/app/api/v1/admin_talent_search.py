@@ -32,11 +32,16 @@ def _provider() -> AIProvider | None:
         return None
 
 
-class SearchIn(BaseModel):
+class Filtros(BaseModel):
+    zone_id: Optional[uuid.UUID] = None
+    has_cv: bool = False
+
+
+class SearchIn(Filtros):
     q: str = Field(min_length=3, max_length=1000)
 
 
-class EvaluateIn(BaseModel):
+class EvaluateIn(Filtros):
     candidate_ids: list[uuid.UUID] = Field(max_length=svc.MAX_EVALUAR)
 
 
@@ -53,7 +58,10 @@ class ResultOut(BaseModel):
     name: str
     email: Optional[str] = None      # solo admin: para poder contactar a quien no se postuló
     phone: Optional[str] = None
-    similarity: float
+    similarity: Optional[float] = None   # None: su perfil no está en la IA (todavía, o se opuso)
+    in_text: bool = False                # la frase aparece en el perfil o en el CV
+    has_cv: bool = False
+    ai_excluded: bool = False            # se opuso a la IA
     evaluation: Optional[EvalOut] = None
 
 
@@ -64,9 +72,8 @@ class SearchOut(BaseModel):
     discarded: list[dict]
     extracted_with_ai: bool
     results: list[ResultOut]
-    # Perfiles que no pasan por la IA (no aceptaron la privacidad 3.0 o se opusieron): se buscan
-    # con el buscador de texto, que mira también los CV.
-    outside_ai: int
+    text_matches: int    # cuántos nombran la frase en toda la base (con los filtros)
+    outside_ai: int      # se opusieron a la IA: salen sólo por texto
 
 
 async def _listo(db: AsyncSession) -> AIProvider:
@@ -78,11 +85,12 @@ async def _listo(db: AsyncSession) -> AIProvider:
     return provider
 
 
-async def _armar(db: AsyncSession, busqueda: TalentSearch, filas: list[dict]) -> SearchOut:
+async def _armar(db: AsyncSession, busqueda: TalentSearch, filtros: Filtros) -> SearchOut:
+    filas, en_texto = await svc.ranking(db, busqueda, zone_id=filtros.zone_id, con_cv=filtros.has_cv)
     ids = [f["candidate_id"] for f in filas]
-    personas = {cid: (f"{a} {b}".strip(), mail, tel) for cid, a, b, mail, tel in (await db.execute(
+    personas = {p[0]: p for p in (await db.execute(
         select(CandidateProfile.id, CandidateProfile.first_name, CandidateProfile.last_name, User.email,
-               CandidateProfile.phone)
+               CandidateProfile.phone, CandidateProfile.cv_file_url, CandidateProfile.ai_opt_out_at)
         .join(User, User.id == CandidateProfile.user_id)
         .where(CandidateProfile.id.in_(ids)))).all()} if ids else {}
     evals = {e.candidate_id: e for e in (await db.execute(select(TalentSearchEval).where(
@@ -92,20 +100,19 @@ async def _armar(db: AsyncSession, busqueda: TalentSearch, filas: list[dict]) ->
         CandidateProfile.deleted_at.is_(None), not_(svc.elegibles())))).scalar_one()
     resultados = []
     for f in filas:
-        e = evals.get(f["candidate_id"])
+        cid, nombre, apellido, mail, tel, cv, opuso = personas[f["candidate_id"]]
+        e = evals.get(cid)
         resultados.append(ResultOut(
-            candidate_id=f["candidate_id"], name=personas.get(f["candidate_id"], ("",))[0],
-            email=personas.get(f["candidate_id"], ("", None))[1], phone=personas.get(f["candidate_id"], ("", None, None))[2],
-            similarity=f["similarity"],
+            candidate_id=cid, name=f"{nombre} {apellido}".strip(), email=mail, phone=tel,
+            similarity=f["similarity"], in_text=f["in_text"], has_cv=cv is not None, ai_excluded=opuso is not None,
             evaluation=EvalOut(status=e.status, score=e.score, req_evals=e.req_evals, evidence=e.evidence,
-                               reasons=e.reasons) if e else None,
+                               reasons=e.reasons) if e and opuso is None else None,
         ))
-    # Los evaluados primero por su puntaje; el resto, por parecido.
-    resultados.sort(key=lambda r: (-(r.evaluation.score if r.evaluation and r.evaluation.score is not None else -1),
-                                   -r.similarity))
+    # Los evaluados primero por su puntaje; el resto queda en el orden del buscador (sort estable).
+    resultados.sort(key=lambda r: -(r.evaluation.score if r.evaluation and r.evaluation.score is not None else -1))
     return SearchOut(query_hash=busqueda.query_hash, phrase=busqueda.phrase, requirements=busqueda.requirements,
                      discarded=busqueda.discarded, extracted_with_ai=busqueda.extracted_with_ai,
-                     results=resultados, outside_ai=int(fuera))
+                     results=resultados, text_matches=en_texto, outside_ai=int(fuera))
 
 
 @router.post("/admin/ai/talent-search", response_model=SearchOut)
@@ -113,7 +120,7 @@ async def talent_search(payload: SearchIn, _: User = Depends(admin_only), db: As
     provider = await _listo(db)
     busqueda = await svc.interpretar(db, provider, payload.q)
     await db.commit()
-    return await _armar(db, busqueda, await svc.ranking(db, busqueda))
+    return await _armar(db, busqueda, payload)
 
 
 @router.post("/admin/ai/talent-search/{query_hash}/evaluate", response_model=SearchOut)
@@ -124,4 +131,4 @@ async def talent_search_evaluate(query_hash: str, payload: EvaluateIn, _: User =
     if busqueda is None:
         raise HTTPException(status_code=404, detail="Esa búsqueda ya no está: volvé a buscar.")
     await svc.evaluar(db, provider, busqueda, payload.candidate_ids)
-    return await _armar(db, busqueda, await svc.ranking(db, busqueda))
+    return await _armar(db, busqueda, payload)

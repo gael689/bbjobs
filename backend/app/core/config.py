@@ -167,7 +167,7 @@ class Settings(BaseSettings):
     # Techos duros por corrida de las tareas programadas: si un bug las mete en un bucle, esto
     # es lo que evita que se coman el presupuesto de la cuenta de Google.
     AI_MAX_EMBEDDINGS_PER_RUN: int = 500
-    AI_MAX_RERANKS_PER_RUN: int = 50
+    AI_MAX_RERANKS_PER_RUN: int = 90
     # Cuántos candidatos de la Base de Talento (que no se postularon) ve una empresa en las
     # recomendaciones. El resto se muestra tapado, como incentivo al pack de créditos.
     RECS_TALENT_FREE_COUNT: int = 3
@@ -187,7 +187,7 @@ class Settings(BaseSettings):
     AI_WEEKDAY_WEIGHTS: str = "1.5,1.2,1.0,1.0,1.0,0.5,0.4"
     # Perillas de gasto de las recomendaciones: se ajustan desde Railway sin tocar código, según
     # lo que se gaste y cómo salgan los resultados (Gael, 25/11/2026).
-    AI_RERANK_TOP_APPLICANTS: int = 20      # postulantes por búsqueda que evalúa la IA
+    AI_RERANK_TOP_APPLICANTS: int = 60      # postulantes por búsqueda que evalúa la IA
     AI_REVIEW_MIN: int = 65                 # franja del Revisor (modelo caro): alrededor del corte de 70
     AI_REVIEW_MAX: int = 74
     AI_SUMMARY_TOP: int = 3                 # resúmenes de 3 líneas por búsqueda, cada noche

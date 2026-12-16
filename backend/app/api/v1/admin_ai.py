@@ -268,7 +268,8 @@ async def admin_job_recommendations(job_id: uuid.UUID, _: User = Depends(admin_o
         .join(CandidateProfile, CandidateProfile.id == JobRecommendation.candidate_id)
         .join(User, User.id == CandidateProfile.user_id)
         .where(JobRecommendation.job_id == job.id)
-        .order_by(JobRecommendation.final_score.desc(), JobRecommendation.computed_at)
+        .order_by((JobRecommendation.rerank_status == "done").desc(), JobRecommendation.final_score.desc(),
+                  JobRecommendation.computed_at)
     )).all()
     base = dict(enabled=True, disclaimer=DISCLAIMER, job=info, queued=queue is not None, queue_reason=queue,
                 cost_usd=cost)

@@ -25,7 +25,7 @@ if TEST_DB:
     from app.api.v1 import admin_talent_search as api_mod
     from app.core.config import settings
     from app.models.ai import CandidateAiIndex, CandidateChunk, TalentSearchEval
-    from app.models.candidate import CandidateProfile
+    from app.models.candidate import CandidateCvSearch, CandidateProfile
     from app.models.core import User
     from app.models.legal import LegalAcceptance
     from app.models.settings import SiteSetting
@@ -152,10 +152,11 @@ async def test_ordena_la_base_y_solo_evalua_al_apretar(maker, client):
     assert [q["texto"] for q in d["requirements"]] == ["Reparación de placas electrónicas"]
     assert "x@y.com" not in d["phrase"] and all("x@y.com" not in p for _, p in client.fake.calls)
     mios = [x for x in d["results"] if x["name"].endswith(tag)]
-    assert [x["candidate_id"] for x in mios][0] == str(gente["tecnico"].id)
-    assert mios[0]["email"] == f"tecnico-{tag}@mail.com" and mios[0]["phone"] == "2915550000"
-    assert str(gente["sin_aceptar"].id) not in {x["candidate_id"] for x in d["results"]}
-    assert d["outside_ai"] >= 1
+    assert [x["candidate_id"] for x in mios][-1] == str(gente["cajera"].id)          # la que no tiene nada que ver, al final
+    tec = next(x for x in mios if x["candidate_id"] == str(gente["tecnico"].id))
+    assert tec["email"] == f"tecnico-{tag}@mail.com" and tec["phone"] == "2915550000"
+    # Quien no aceptó la 3.0 entra igual (regla del 16/12).
+    assert str(gente["sin_aceptar"].id) in {x["candidate_id"] for x in d["results"]}
     assert all(x["evaluation"] is None for x in mios)
     assert sum(1 for f, _ in client.fake.calls if f == "evaluador") == 0     # buscar no evalúa
 
@@ -165,7 +166,7 @@ async def test_ordena_la_base_y_solo_evalua_al_apretar(maker, client):
     ev = {x["candidate_id"]: x["evaluation"] for x in r.json()["results"]}
     assert ev[str(gente["tecnico"].id)]["status"] == "done" and ev[str(gente["tecnico"].id)]["score"] == 100
     llamadas = sum(1 for f, _ in client.fake.calls if f == "evaluador")
-    assert llamadas == 2                                       # el que no aceptó no va
+    assert llamadas == 3
     assert all(f"Tecnico" not in p for f, p in client.fake.calls if f == "evaluador")
     # Segunda vez: de la caché, no se paga.
     await client.post(f"/api/v1/admin/ai/talent-search/{d['query_hash']}/evaluate", json={"candidate_ids": ids})
@@ -181,6 +182,32 @@ async def test_ordena_la_base_y_solo_evalua_al_apretar(maker, client):
         await set_opt_out(db, p, True)
         await db.commit()
         assert not (await db.execute(select(TalentSearchEval).where(TalentSearchEval.candidate_id == p.id))).first()
+
+
+async def test_busca_en_toda_la_base_por_texto(maker, client):
+    """Pedido de Eugenia: quien se opuso a la IA o no está indexado aparece si lo dice su CV."""
+    admin, gente, tag = await _world(maker)
+    await _switch(maker, True)
+    async with maker() as db:
+        u = User(id=uuid.uuid4(), email=f"nuevo-{tag}@mail.com", role="candidate", is_active=True)
+        db.add(u)
+        await db.flush()
+        p = CandidateProfile(id=uuid.uuid4(), user_id=u.id, first_name="Nuevo", last_name=tag, phone="2915550000",
+                             cv_file_url="https://x/cv.pdf")
+        db.add(p)
+        await db.flush()
+        db.add(CandidateCvSearch(candidate_id=p.id, source_hash="h", status="ok",
+                                 text=f"Matricero zq{tag} con torno"))
+        await set_opt_out(db, await db.get(CandidateProfile, gente["cajera"].id), True)
+        await db.commit()
+    client.sesion.user = admin
+    d = (await client.post("/api/v1/admin/ai/talent-search", json={"q": f"matricero zq{tag}"})).json()
+    assert d["text_matches"] == 1 and d["outside_ai"] >= 1
+    primero = d["results"][0]
+    assert primero["candidate_id"] == str(p.id)
+    assert primero["in_text"] and primero["has_cv"] and primero["similarity"] is None
+    d = (await client.post("/api/v1/admin/ai/talent-search", json={"q": f"matricero zq{tag}", "has_cv": True})).json()
+    assert [x["candidate_id"] for x in d["results"]] == [str(p.id)]
 
 
 async def test_apagado_o_sin_admin(maker, client):

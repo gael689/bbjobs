@@ -2,6 +2,9 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
+# OCR de CVs escaneados (services/ai/ingest.py), en castellano.
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa && rm -rf /var/lib/apt/lists/*
+
 # Actualizamos pip
 RUN pip install --upgrade pip
 

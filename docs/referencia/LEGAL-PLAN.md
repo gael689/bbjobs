@@ -310,7 +310,7 @@ Abrir la compuerta pide re-aceptar a todos (`LegalGate`).
 
 | Punto abierto (§8) | Decisión | Por qué | Dónde quedó |
 |---|---|---|---|
-| Base legal de la IA | **Consentimiento**: la IA procesa sólo a quien aceptó la 3.0, más oposición en Mi cuenta | Ley 25.326 art. 5: es una finalidad nueva respecto de la que se informó al cargar el CV; "informar + oposición" no alcanza para los 1.781 CV previos | `core/legal.py::accepted_ai_terms`, filtros en `services/ai/pipeline.py`; tests en `test_ai_pipeline_db.py` |
+| Base legal de la IA | **Consentimiento dado al registrarse** (regla de Gael, 16/12/2026): la IA procesa toda cuenta, más oposición en Mi cuenta | Reemplaza «solo quien aceptó la 3.0» (28/10). La 2.0 no nombra la IA ni a Google: punto a revisar con el abogado | `core/legal.py::accepted_ai_terms`; tests en `test_ai_pipeline_db.py` |
 | Oposición a la IA | Botón en Mi cuenta: borra texto del CV, fragmentos, índice, puntajes y resúmenes; la persona aparece igual a la empresa, "sin puntaje" | Art. 5 y 16; Res. AAIP 4/2019 (intervención humana) | `services/ai/opt_out.py`, `POST /me/candidate/privacy-preferences`, `PreferenciaIA.tsx`, `unscored_applicants` en recomendados |
 | Transferencia internacional | Consentimiento expreso al aceptar + DPA de cada proveedor | Art. 12 y Disp. 60-E/2016 | Privacidad §11. **Talency tiene que aceptar los DPA** al crear las cuentas (Resend, Google) |
 | Observaciones privadas vs. derecho de acceso | Siguen sin verse en el panel (pedido de Eugenia), pero **la política dice que existen** y que se pueden pedir por acceso; Talency las lee (auditado) y puede responder | Art. 6 (deber de informar) y art. 14 (acceso a todo dato propio): ocultar su existencia en la política no es legal | Privacidad §5 y §13; términos §9 |
